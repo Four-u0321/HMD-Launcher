@@ -1,0 +1,330 @@
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace HMDLauncher;
+
+internal sealed class OfflineLoginDialog : Form
+{
+    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtSkin = new();
+    private readonly FlatToggle _chkSlim = new();
+    private readonly Label _lblUuid = new();
+
+    public Account? Result { get; private set; }
+
+    public OfflineLoginDialog()
+    {
+        Text = "离线登录 · HMD Launcher";
+        ClientSize = new Size(500, 330);
+        StartPosition = FormStartPosition.CenterParent;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        ShowInTaskbar = false;
+        BackColor = Theme.Bg;
+        ForeColor = Theme.Text;
+        Font = Theme.FontUi;
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? null;
+
+        var title = new Label
+        {
+            Text = "离线登录",
+            Font = Theme.FontTitle,
+            ForeColor = Theme.Text,
+            AutoSize = true,
+            Location = new Point(24, 18),
+        };
+        Controls.Add(title);
+
+        var sub = MakeLabel("使用本地名称进入游戏，生成标准离线 UUID；可选手动指定皮肤。", Theme.FontSmall, Theme.Muted, 26, 58, 450, 20);
+        Controls.Add(sub);
+
+        Controls.Add(MakeLabel("玩家名称（1–16 位字母 / 数字 / 下划线）", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 26, 92, 430, 18));
+        var nameBox = MakeTextBox(_txtName, 24, 112, 452);
+        _txtName.PlaceholderText = "例如 Steve";
+        _txtName.TextChanged += (_, _) => UpdateUuid();
+        Controls.Add(nameBox);
+
+        Controls.Add(MakeLabel("皮肤图片 PNG（64×64 或 64×32，可留空）", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 26, 158, 430, 18));
+        var skinBox = MakeTextBox(_txtSkin, 24, 178, 360);
+        _txtSkin.PlaceholderText = "选择皮肤文件…";
+        Controls.Add(skinBox);
+        var browse = new FlatButton("浏览…", Theme.Panel2, Color.FromArgb(34, 43, 60), Color.FromArgb(27, 34, 48), Theme.Text);
+        browse.Bounds = new Rectangle(392, 176, 84, 32);
+        browse.Click += (_, _) =>
+        {
+            using var ofd = new OpenFileDialog
+            {
+                Title = "选择皮肤 PNG",
+                Filter = "PNG 图片 (*.png)|*.png|所有文件 (*.*)|*.*",
+            };
+            if (ofd.ShowDialog(this) == DialogResult.OK) _txtSkin.Text = ofd.FileName;
+        };
+        Controls.Add(browse);
+
+        _chkSlim.Text = "细手臂模型（Slim / Alex）";
+        _chkSlim.SetBounds(24, 226, 300, 28);
+        Controls.Add(_chkSlim);
+
+        _lblUuid.Font = Theme.FontSmall;
+        _lblUuid.ForeColor = Theme.Accent2;
+        _lblUuid.SetBounds(26, 262, 450, 18);
+        _lblUuid.Text = "UUID：输入名称后自动生成";
+        Controls.Add(_lblUuid);
+
+        var cancel = new FlatButton("取消", Theme.Panel2, Color.FromArgb(34, 43, 60), Color.FromArgb(27, 34, 48), Theme.Text);
+        cancel.Bounds = new Rectangle(278, 286, 90, 34);
+        cancel.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
+        Controls.Add(cancel);
+
+        var ok = new FlatButton("添加离线账户", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White);
+        ok.Bounds = new Rectangle(374, 286, 116, 34);
+        ok.Click += (_, _) => Submit();
+        Controls.Add(ok);
+        AcceptButton = null;
+        _txtName.Focus();
+    }
+
+    private void UpdateUuid()
+    {
+        string name = _txtName.Text.Trim();
+        _lblUuid.Text = OfflineUuid.ValidName(name)
+            ? "UUID：" + OfflineUuid.Dash(OfflineUuid.ForName(name))
+            : "UUID：名称需为 1–16 位字母、数字或下划线";
+    }
+
+    private void Submit()
+    {
+        string name = _txtName.Text.Trim();
+        if (!OfflineUuid.ValidName(name))
+        {
+            MessageBox.Show(this, "玩家名称不合法：需要 1–16 位字母、数字或下划线。", "HMD Launcher",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        string? skin = null;
+        string input = _txtSkin.Text.Trim().Trim('"');
+        if (input.Length > 0)
+        {
+            if (!File.Exists(input))
+            {
+                MessageBox.Show(this, "找不到所选的皮肤文件。", "HMD Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            try
+            {
+                using var img = Image.FromFile(input);
+                if (img.Width != 64 || (img.Height != 64 && img.Height != 32))
+                {
+                    MessageBox.Show(this, "皮肤图片需要是 64×64 或 64×32 的 PNG。", "HMD Launcher",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+            catch
+            {
+                MessageBox.Show(this, "皮肤图片无法读取，请选择有效的 PNG。", "HMD Launcher",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            string uuid = OfflineUuid.ForName(name);
+            string dest = Path.Combine(AppStore.SkinsDir, uuid + ".png");
+            try
+            {
+                File.Copy(input, dest, overwrite: true);
+                skin = dest;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "保存皮肤失败：" + ex.Message, "HMD Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+        }
+        Result = new Account
+        {
+            Kind = AccountKind.Offline,
+            Name = name,
+            Uuid = OfflineUuid.ForName(name),
+            SkinPath = skin,
+            CapePath = null,
+            Slim = _chkSlim.Checked,
+            UpdatedAt = DateTime.Now,
+        };
+        DialogResult = DialogResult.OK;
+        Close();
+    }
+
+    private static Label MakeLabel(string text, Font font, Color color, int x, int y, int w, int h) => new()
+    {
+        Text = text, Font = font, ForeColor = color, Location = new Point(x, y), Size = new Size(w, h),
+        AutoEllipsis = true,
+    };
+
+    private static Panel MakeTextBox(TextBox box, int x, int y, int w)
+    {
+        var panel = new CardPanel
+        {
+            Bounds = new Rectangle(x, y, w, 34),
+            Radius = 9,
+            Fill = Theme.Input,
+            Stroke = Color.FromArgb(42, 53, 72),
+        };
+        box.BorderStyle = BorderStyle.None;
+        box.BackColor = Theme.Input;
+        box.ForeColor = Theme.Text;
+        box.Font = Theme.FontInput;
+        box.SetBounds(10, 7, w - 20, 22);
+        panel.Controls.Add(box);
+        return panel;
+    }
+}
+
+internal sealed class YggdrasilLoginDialog : Form
+{
+    private readonly TextBox _txtServer = new();
+    private readonly TextBox _txtUser = new();
+    private readonly TextBox _txtPassword = new();
+    private readonly Label _lblStatus = new();
+    private readonly FlatButton _btnLogin;
+    private readonly FlatButton _btnCancel;
+
+    public Account? Result { get; private set; }
+
+    public YggdrasilLoginDialog()
+    {
+        Text = "第三方登录（LittleSkin / Yggdrasil）· HMD Launcher";
+        ClientSize = new Size(540, 420);
+        StartPosition = FormStartPosition.CenterParent;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        ShowInTaskbar = false;
+        BackColor = Theme.Bg;
+        ForeColor = Theme.Text;
+        Font = Theme.FontUi;
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? null;
+
+        var title = new Label
+        {
+            Text = "第三方登录",
+            Font = Theme.FontTitle,
+            ForeColor = Theme.Text,
+            AutoSize = true,
+            Location = new Point(24, 18),
+        };
+        Controls.Add(title);
+
+        Controls.Add(new Label
+        {
+            Text = "兼容 LittleSkin 等 Yggdrasil / authlib-injector 认证服务器，保存角色 UUID 与皮肤。",
+            Font = Theme.FontSmall,
+            ForeColor = Theme.Muted,
+            AutoEllipsis = true,
+            Location = new Point(26, 58),
+            Size = new Size(490, 20),
+        });
+
+        Controls.Add(MakeLabel("认证服务器地址（默认 LittleSkin）", 26, 90));
+        Controls.Add(MakeTextBox(_txtServer, 24, 110, 492));
+        _txtServer.Text = YggdrasilClient.DefaultServer;
+
+        Controls.Add(MakeLabel("账号（邮箱 / 用户名）", 26, 156));
+        Controls.Add(MakeTextBox(_txtUser, 24, 176, 492));
+
+        Controls.Add(MakeLabel("密码（仅本次登录使用，不会保存）", 26, 222));
+        Controls.Add(MakeTextBox(_txtPassword, 24, 242, 492));
+        _txtPassword.UseSystemPasswordChar = true;
+
+        var hint = new Label
+        {
+            Text = "提示：第一次使用请先在 skin 站注册并创建角色。启动器会下载角色的皮肤 / 披风，\n并用角色 UUID 启动游戏；密码不会被写入配置文件。",
+            Font = Theme.FontSmall,
+            ForeColor = Color.FromArgb(110, 124, 146),
+            Location = new Point(26, 290),
+            Size = new Size(490, 38),
+        };
+        Controls.Add(hint);
+
+        _lblStatus.Font = Theme.FontSmall;
+        _lblStatus.ForeColor = Theme.Accent2;
+        _lblStatus.Location = new Point(26, 334);
+        _lblStatus.Size = new Size(492, 20);
+        _lblStatus.AutoEllipsis = true;
+        Controls.Add(_lblStatus);
+
+        _btnCancel = new FlatButton("取消", Theme.Panel2, Color.FromArgb(34, 43, 60), Color.FromArgb(27, 34, 48), Theme.Text);
+        _btnCancel.Bounds = new Rectangle(304, 368, 92, 34);
+        _btnCancel.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
+        Controls.Add(_btnCancel);
+
+        _btnLogin = new FlatButton("登录并获取皮肤", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White);
+        _btnLogin.Bounds = new Rectangle(404, 368, 112, 34);
+        _btnLogin.Click += async (_, _) => await LoginAsync();
+        Controls.Add(_btnLogin);
+        _txtServer.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _txtUser.Focus(); } };
+        _txtUser.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _txtPassword.Focus(); } };
+        _txtPassword.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _ = LoginAsync(); } };
+    }
+
+    private async Task LoginAsync()
+    {
+        if (_btnLogin.Enabled == false) return;
+        _btnLogin.Enabled = false;
+        _btnCancel.Enabled = false;
+        _lblStatus.ForeColor = Theme.Accent2;
+        _lblStatus.Text = "正在连接认证服务器并登录…";
+        try
+        {
+            string server = _txtServer.Text.Trim();
+            string user = _txtUser.Text.Trim();
+            string pass = _txtPassword.Text;
+            var account = await Task.Run(() => YggdrasilClient.AuthenticateAsync(server, user, pass, CancellationToken.None));
+            Result = account;
+            _lblStatus.ForeColor = Theme.Success;
+            _lblStatus.Text = $"登录成功：{account.Name} · {account.UuidDashed}";
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+        catch (Exception ex)
+        {
+            _lblStatus.ForeColor = Theme.Danger;
+            _lblStatus.Text = ex.Message.Length > 80 ? ex.Message[..80] + "…" : ex.Message;
+            MessageBox.Show(this, ex.Message, "登录失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            if (!IsDisposed)
+            {
+                _btnLogin.Enabled = true;
+                _btnCancel.Enabled = true;
+            }
+        }
+    }
+
+    private static Label MakeLabel(string text, int x, int y) => new()
+    {
+        Text = text,
+        Font = Theme.FontSmallBold,
+        ForeColor = Color.FromArgb(154, 166, 186),
+        Location = new Point(x, y),
+        Size = new Size(480, 18),
+    };
+
+    private static Panel MakeTextBox(TextBox box, int x, int y, int w)
+    {
+        var panel = new CardPanel
+        {
+            Bounds = new Rectangle(x, y, w, 34),
+            Radius = 9,
+            Fill = Theme.Input,
+            Stroke = Color.FromArgb(42, 53, 72),
+        };
+        box.BorderStyle = BorderStyle.None;
+        box.BackColor = Theme.Input;
+        box.ForeColor = Theme.Text;
+        box.Font = Theme.FontInput;
+        box.SetBounds(10, 7, w - 20, 22);
+        panel.Controls.Add(box);
+        return panel;
+    }
+}

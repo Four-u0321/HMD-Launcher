@@ -1,0 +1,25 @@
+HMD Launcher
+Copyright (c) 2026 否儿哟
+
+本仓库中 HMD Launcher 自身的原创代码以 MIT 许可证发布（见 LICENSE）。
+
+第三方说明
+----------
+1. Horizon（https://github.com/horizon-rust/horizon）
+   Horizon 上游项目、官方启动器与官方游戏客户端采用 LGPL-3.0-or-later 许可证。
+   HMD Launcher 是一个独立的第三方启动器外壳，不包含、不复制、不修改 Horizon 上游的源码或二进制文件；
+   它在运行时定位并启动用户本机已安装的官方 horizon-client.exe，并通过官方客户端公开支持的
+   启动参数与环境变量（如 --name、--session-file、--game-dir、--resources、HORIZON_HOME、
+   HORIZON_OFFLINE_SKIN、HORIZON_API_DISCOVERY 等）完成账户与皮肤传递。
+   下载安装功能从 Horizon 官方 GitHub Release 获取官方启动器与游戏压缩包，并校验其 SHA-256。
+
+2. Minecraft
+   Minecraft 是 Mojang Studios / Microsoft 的商标和作品。本项目与 Mojang Studios、Microsoft 无关联，
+   也未获得其认可或赞助。
+
+3. LittleSkin 与 Yggdrasil / authlib-injector
+   LittleSkin（https://littleskin.cn）是第三方 Minecraft 皮肤站。本项目仅实现了 Yggdrasil /
+   authlib-injector 兼容协议的登录与会话转发，与 LittleSkin 官方无关联。
+   用户需遵守对应皮肤站的用户协议。
+
+4. 本项目的作者为「否儿哟」，是非官方粉丝作品，与 Horizon 官方团队无关。

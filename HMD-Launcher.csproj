@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>HMDLauncher</AssemblyName>
+    <RootNamespace>HMDLauncher</RootNamespace>
+    <ApplicationIcon>src\app.ico</ApplicationIcon>
+    <ApplicationManifest>src\app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>HMD Launcher</Product>
+    <AssemblyTitle>HMD Launcher</AssemblyTitle>
+    <Description>HMD Launcher — 第三方开源的 Horizon Minecraft 启动器：正版登录入口、离线登录、LittleSkin / Yggdrasil 登录、皮肤与 UUID、国内镜像下载、内存上限设置</Description>
+    <Company>HMD Launcher</Company>
+    <Copyright>Fan-made open-source launcher. Not affiliated with Horizon or Mojang.</Copyright>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="src\app.ico" LogicalName="HMDLauncher.app.ico" />
+  </ItemGroup>
+
+</Project>

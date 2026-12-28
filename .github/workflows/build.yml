@@ -1,0 +1,55 @@
+name: Build HMD Launcher
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Download source archive
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'source.tar.gz'
+          $url = "https://codeload.github.com/${{ github.repository }}/tar.gz/$env:GITHUB_SHA"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          tar -xzf $archive -C . --strip-components=1
+
+      - name: Setup .NET 6 (last .NET supporting Windows 7)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+
+      - name: Publish single-file exe
+        shell: pwsh
+        run: |
+          dotnet publish .\HMD-Launcher.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=none `
+            -o publish
+          $assetName = "HMD-Launcher-${{ github.ref_name }}-win-x64.exe"
+          Copy-Item -LiteralPath .\publish\HMDLauncher.exe -Destination ".\$assetName" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HMD-Launcher-win-x64
+          path: HMD-Launcher-*.exe
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: HMD-Launcher-*.exe
+          generate_release_notes: true
