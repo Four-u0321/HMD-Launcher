@@ -17,22 +17,32 @@ jobs:
         id: prep
         shell: pwsh
         run: |
-          $url = "https://aka.doubaocdn.com/s/MaiyINr2er"
-          $expected = "0d2204bd7e26ba59163870e8d1e068fbe1eb32a00f138bee3e957c5ca42fdd0f"
-          $bundle = Join-Path $env:RUNNER_TEMP 'hmd-source.zip'
-          Invoke-WebRequest -Uri $url -OutFile $bundle
-          $actual = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $expected) { throw "source bundle SHA-256 mismatch: $actual" }
-          $root = Join-Path $env:RUNNER_TEMP 'hmd-src'
-          if (Test-Path $root) { Remove-Item -LiteralPath $root -Recurse -Force }
-          New-Item -ItemType Directory -Path $root | Out-Null
-          tar -xf $bundle -C $root
-          $src = Join-Path $root 'HMD-Launcher'
-          Copy-Item -LiteralPath (Join-Path $src 'docs\release-notes-v1.1.0.md') -Destination (Join-Path $env:GITHUB_WORKSPACE 'release-notes.md') -Force
-          [xml]$project = Get-Content (Join-Path $src 'HMD-Launcher.csproj')
-          $version = $project.Project.PropertyGroup.Version
-          "version=$version" >> $env:GITHUB_OUTPUT
-          "source=$src" >> $env:GITHUB_OUTPUT
+          $ErrorActionPreference = 'Stop'
+          try {
+            $url = "https://aka.doubaocdn.com/s/MaiyINr2er"
+            $expected = "0d2204bd7e26ba59163870e8d1e068fbe1eb32a00f138bee3e957c5ca42fdd0f"
+            $bundle = Join-Path $env:RUNNER_TEMP 'hmd-source.zip'
+            curl.exe -L --fail --silent --show-error --retry 3 --max-time 180 -o "$bundle" "$url"
+            if ($LASTEXITCODE -ne 0) { throw "curl failed with exit code $LASTEXITCODE" }
+            $actual = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) { throw "source bundle SHA-256 mismatch: $actual" }
+            $root = Join-Path $env:RUNNER_TEMP 'hmd-src'
+            if (Test-Path $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+            New-Item -ItemType Directory -Path $root | Out-Null
+            tar -xf $bundle -C $root
+            $src = Join-Path $root 'HMD-Launcher'
+            Copy-Item -LiteralPath (Join-Path $src 'docs\release-notes-v1.1.0.md') -Destination (Join-Path $env:GITHUB_WORKSPACE 'release-notes.md') -Force
+            [xml]$project = Get-Content (Join-Path $src 'HMD-Launcher.csproj')
+            $version = $project.Project.PropertyGroup.Version
+            "version=$version" >> $env:GITHUB_OUTPUT
+            "source=$src" >> $env:GITHUB_OUTPUT
+            Write-Host "Prepared HMD Launcher v$version from $src"
+          } catch {
+            $msg = $_.Exception.Message
+            Write-Host "::error title=Download prep failed::$msg"
+            if ($env:GITHUB_STEP_SUMMARY) { "Download prep failed: $msg" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append }
+            throw
+          }
 
       - name: Sync source to repository
         id: sync
