@@ -11,7 +11,6 @@
 - 性质：**非官方粉丝作品**，与 Horizon 官方、Mojang Studios、Microsoft 均无关联
 
 > 仓库地址：<https://github.com/Four-u0321/HMD-Launcher>（仓库名 `HMD-Launcher`）。  
-> 发布到 GitHub 的完整步骤见 [docs/GitHub发布步骤.md](docs/GitHub发布步骤.md)。
 
 ---
 
