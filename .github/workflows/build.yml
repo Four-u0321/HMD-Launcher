@@ -92,12 +92,18 @@ jobs:
 
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "main commit: $($newCommit.sha) ; bundle sha256: $hash"
 
+      - name: Setup .NET 6 (last .NET supporting Windows 7)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+
       - name: Build Windows x64 single file
         shell: pwsh
         working-directory: work
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = ([xml](Get-Content HMD-Launcher.csproj -Raw)).Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1
+          [xml]$project = Get-Content HMD-Launcher.csproj
+          $version = "$($project.Project.PropertyGroup.Version)".Trim()
           Write-Host "version: $version"
           if ($version -ne '1.1.0') { throw "unexpected version: $version" }
           dotnet publish HMD-Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
