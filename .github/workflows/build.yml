@@ -1,139 +1,80 @@
-name: Build and Release
+name: Build HMD Launcher
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  build-windows-x64:
     runs-on: windows-latest
     steps:
-      - name: Prepare source and release files
+      - name: Download source archive
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $api = 'https://api.github.com'
-          $repo = '${{ github.repository }}'
-          $headers = @{
-            Authorization = "Bearer $env:GH_TOKEN"
-            Accept = 'application/vnd.github+json'
-            'X-GitHub-Api-Version' = '2022-11-28'
-          }
-          function Invoke-GitHub($Method, $Uri, $Body = $null) {
-            $p = @{ Method = $Method; Uri = $Uri; Headers = $headers }
-            if ($null -ne $Body) {
-              $p.Body = ($Body | ConvertTo-Json -Depth 30 -Compress)
-              $p.ContentType = 'application/json; charset=utf-8'
-            }
-            return Invoke-RestMethod @p
-          }
-
-          # 1. Download current main source without git (repo uses SHA-256 object format)
-          curl.exe -fsSL --retry 3 --max-time 180 "https://codeload.github.com/$repo/tar.gz/$env:GITHUB_SHA" -o main.tar.gz
-          if ($LASTEXITCODE -ne 0) { throw 'download main source failed' }
-          New-Item -ItemType Directory -Force work | Out-Null
-          tar -xzf main.tar.gz -C work --strip-components=1
-          if ($LASTEXITCODE -ne 0) { throw 'extract main source failed' }
-
-          # 2. Download and verify the v1.1.0 update bundle (5 base64 parts from source-sync branch)
-          $b64 = ''
-          foreach ($i in 0..4) {
-            $part = "part-$i.b64"
-            curl.exe -fsSL --retry 3 --max-time 120 "https://raw.githubusercontent.com/$repo/source-sync/bundle/part-$i.txt" -o $part
-            if ($LASTEXITCODE -ne 0) { throw "download bundle part $i failed" }
-            $b64 += [IO.File]::ReadAllText((Join-Path (Get-Location) $part))
-          }
-          [IO.File]::WriteAllBytes((Join-Path (Get-Location) 'update.zip'), [Convert]::FromBase64String($b64))
-          $hash = (Get-FileHash update.zip -Algorithm SHA256).Hash.ToLower()
-          Write-Host "bundle sha256: $hash"
-          if ($hash -ne 'bd3c2b646343e6bd547a518a596ae6cdfdd83219d4402d614ffd500c779c453f') { throw "bundle checksum mismatch: $hash" }
-          Expand-Archive -Path update.zip -DestinationPath work -Force
-
-          # 3. Commit the 15 changed files to main through the Git Data API
-          $changed = @(
-            'HMD-Launcher.csproj',
-            'README.md',
-            'docs/GitHub发布步骤.md',
-            'docs/release-notes-v1.1.0.md',
-            'src/app.manifest',
-            'src/Config.cs',
-            'src/Controls.cs',
-            'src/Dialogs.cs',
-            'src/HorizonReleases.cs',
-            'src/MainForm.Download.cs',
-            'src/MainForm.DownloadExtras.cs',
-            'src/MainForm.cs',
-            'src/ModCatalog.cs',
-            'src/SkinPreview.cs',
-            'src/YggdrasilClient.cs'
-          )
-          $ref = Invoke-GitHub 'GET' "$api/repos/$repo/git/ref/heads/main"
-          $headSha = $ref.object.sha
-          $headCommit = Invoke-GitHub 'GET' "$api/repos/$repo/git/commits/$headSha"
-          $treeEntries = @()
-          foreach ($rel in $changed) {
-            $full = Join-Path (Join-Path (Get-Location) 'work') $rel
-            if (-not (Test-Path -LiteralPath $full)) { throw "missing changed file: $rel" }
-            $bytes = [IO.File]::ReadAllBytes($full)
-            $blob = Invoke-GitHub 'POST' "$api/repos/$repo/git/blobs" @{ content = [Convert]::ToBase64String($bytes); encoding = 'base64' }
-            $treeEntries += @{ path = $rel; mode = '100644'; type = 'blob'; sha = $blob.sha }
-            Write-Host "blob $rel -> $($blob.sha)"
-          }
-          $newTree = Invoke-GitHub 'POST' "$api/repos/$repo/git/trees" @{ base_tree = $headCommit.tree.sha; tree = $treeEntries }
-          $newCommit = Invoke-GitHub 'POST' "$api/repos/$repo/git/commits" @{ message = 'release: HMD Launcher v1.1.0'; tree = $newTree.sha; parents = @($headSha) }
-          $patched = Invoke-GitHub 'PATCH' "$api/repos/$repo/git/refs/heads/main" @{ sha = $newCommit.sha; force = $false }
-          Write-Host "main updated: $($patched.object.sha)"
-
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "main commit: $($newCommit.sha) ; bundle sha256: $hash"
+          $archive = Join-Path $env:RUNNER_TEMP 'source.tar.gz'
+          $url = "https://codeload.github.com/${{ github.repository }}/tar.gz/$env:GITHUB_SHA"
+          curl.exe -fsSL --retry 3 --max-time 180 -o $archive $url
+          if ($LASTEXITCODE -ne 0) { throw "download source archive failed: $LASTEXITCODE" }
+          tar -xzf $archive -C . --strip-components=1
 
       - name: Setup .NET 6 (last .NET supporting Windows 7)
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "6.0.x"
 
-      - name: Build Windows x64 single file
+      - name: Read project version
+        id: version
         shell: pwsh
-        working-directory: work
         run: |
-          $ErrorActionPreference = 'Stop'
-          [xml]$project = Get-Content HMD-Launcher.csproj
-          $version = "$($project.Project.PropertyGroup.Version)".Trim()
-          Write-Host "version: $version"
-          if ($version -ne '1.1.0') { throw "unexpected version: $version" }
-          dotnet publish HMD-Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
-          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
-          Copy-Item publish/HMDLauncher.exe "publish/HMD-Launcher-v$version-win-x64.exe" -Force
-          Get-ChildItem publish | Select-Object Name, Length
+          [xml]$project = Get-Content .\HMD-Launcher.csproj
+          $version = $project.Project.PropertyGroup.Version
+          "version=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Publish v1.1.0 Release
+      - name: Publish single-file exe
+        shell: pwsh
+        run: |
+          dotnet publish .\HMD-Launcher.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=none `
+            -o publish
+          $assetName = "HMD-Launcher-v${{ steps.version.outputs.version }}-win-x64.exe"
+          Copy-Item -LiteralPath .\publish\HMDLauncher.exe -Destination ".\$assetName" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HMD-Launcher-win-x64
+          path: HMD-Launcher-*.exe
+
+      - name: Check whether release is needed
+        id: release
+        shell: pwsh
+        run: |
+          $tag = "v${{ steps.version.outputs.version }}"
+          $exists = $false
+          git ls-remote --exit-code --tags "https://github.com/${{ github.repository }}.git" "refs/tags/$tag" *> $null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+          $shouldRelease = ($env:GITHUB_REF_TYPE -eq 'tag') -or (-not $exists)
+          "should_release=$($shouldRelease.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Publish to GitHub Release
+        if: steps.release.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: HMD Launcher v1.1.0
-          body_path: work/docs/release-notes-v1.1.0.md
-          files: work/publish/HMD-Launcher-v1.1.0-win-x64.exe
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Clean up transfer branch
-        if: success()
-        continue-on-error: true
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
-          try {
-            Invoke-RestMethod -Method Delete -Uri "https://api.github.com/repos/${{ github.repository }}/git/refs/heads/source-sync" -Headers $headers
-            Write-Host 'source-sync branch deleted'
-          } catch {
-            Write-Host "cleanup skipped: $($_.Exception.Message)"
-          }
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: HMD Launcher v${{ steps.version.outputs.version }}
+          body_path: docs/release-notes-v${{ steps.version.outputs.version }}.md
+          files: HMD-Launcher-v${{ steps.version.outputs.version }}-win-x64.exe
