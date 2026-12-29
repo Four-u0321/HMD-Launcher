@@ -108,7 +108,7 @@ jobs:
           if ($version -ne '1.1.0') { throw "unexpected version: $version" }
           dotnet publish HMD-Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
           if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
-          Copy-Item publish/HMD-Launcher.exe "publish/HMD-Launcher-v$version-win-x64.exe" -Force
+          Copy-Item publish/HMDLauncher.exe "publish/HMD-Launcher-v$version-win-x64.exe" -Force
           Get-ChildItem publish | Select-Object Name, Length
 
       - name: Publish v1.1.0 Release
