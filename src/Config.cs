@@ -50,6 +50,8 @@ internal sealed class AppSettings
     public string SelectedAccountId { get; set; } = "";
     public string LastServer { get; set; } = "";
     public string LastWorld { get; set; } = "";
+    /// <summary>往期版本保存目录；留空时使用 &lt;InstallRoot&gt;\past-versions。</summary>
+    public string PastVersionsDir { get; set; } = "";
 }
 
 internal static class AppStore
@@ -59,6 +61,16 @@ internal static class AppStore
         get
         {
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HMDLauncher");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+    }
+
+    public static string CacheDir
+    {
+        get
+        {
+            string dir = Path.Combine(DataDir, "cache");
             Directory.CreateDirectory(dir);
             return dir;
         }

@@ -9,7 +9,7 @@ namespace HMDLauncher;
 internal sealed partial class MainForm : Form
 {
     private const string BiliUrl = "https://space.bilibili.com/585915065/";
-    private const string ProjectVersion = "1.0.0";
+    private const string ProjectVersion = "1.1.0";
 
     private readonly AppSettings _settings;
     private readonly List<Account> _accounts;
@@ -20,7 +20,16 @@ internal sealed partial class MainForm : Form
     private readonly Panel _pageAccounts = new();
     private readonly Panel _pageDownload = new();
     private readonly Panel _pageSettings = new();
-    private readonly NavButton[] _navButtons = new NavButton[4];
+    private readonly TopNavButton[] _navButtons = new TopNavButton[4];
+
+    // 左侧登录方式 / 3D 皮肤预览
+    private readonly PictureBox _picSideAvatar = new();
+    private readonly Label _lblSideName = new();
+    private readonly Label _lblSideKind = new();
+    private readonly Label _lblSideUuid = new();
+    private readonly SkinPreviewControl _skinPreview = new();
+    private readonly Label _lblPreviewName = new();
+    private readonly Label _lblPreviewMeta = new();
 
     // Home controls
     private readonly PictureBox _picHomeAvatar = new();
@@ -29,6 +38,7 @@ internal sealed partial class MainForm : Form
     private readonly Label _lblHomeUuid = new();
     private readonly Label _lblHomeGameDir = new();
     private readonly Label _lblHomeGameStatus = new();
+    private readonly Label _lblHomeConfig = new();
     private readonly TextBox _txtServerHome = new();
     private FlatButton _btnLaunch = null!;
     private FlatButton _btnStop = null!;
@@ -75,7 +85,7 @@ internal sealed partial class MainForm : Form
         Icon = LoadAppIcon();
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96F, 96F);
-        ClientSize = new Size(1100, 760);
+        ClientSize = new Size(1212, 780);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -86,8 +96,11 @@ internal sealed partial class MainForm : Form
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
 
-        BuildSidebar();
-        _pageHost.Bounds = new Rectangle(212, 0, 888, 760);
+        BuildTopBar();
+        BuildLoginDock();
+        BuildPreviewDock();
+
+        _pageHost.Bounds = new Rectangle(348, 80, 848, 602);
         _pageHost.BackColor = Theme.Bg;
         Controls.Add(_pageHost);
         BuildHomePage();
@@ -97,10 +110,11 @@ internal sealed partial class MainForm : Form
         _pageHost.Controls.AddRange(new Control[] { _pageHome, _pageAccounts, _pageDownload, _pageSettings });
         foreach (var p in new[] { _pageHome, _pageAccounts, _pageDownload, _pageSettings })
         {
-            p.Bounds = new Rectangle(0, 0, 888, 760);
+            p.Bounds = new Rectangle(0, 0, 848, 602);
             p.BackColor = Theme.Bg;
             p.Visible = false;
         }
+        BuildLaunchDock();
         ApplyLabelTransparency(this);
 
         Load += (_, _) =>
@@ -114,52 +128,58 @@ internal sealed partial class MainForm : Form
         FormClosing += OnFormClosing;
     }
 
-    // ---------- Sidebar ----------
-    private void BuildSidebar()
+    // ---------- 顶部菜单栏 ----------
+    private void BuildTopBar()
     {
-        var side = new Panel
+        var top = new Panel
         {
-            Bounds = new Rectangle(0, 0, 212, 760),
-            BackColor = Color.FromArgb(16, 20, 30),
+            Bounds = new Rectangle(0, 0, ClientSize.Width, 64),
+            BackColor = Color.FromArgb(10, 14, 22),
         };
-        side.Paint += (_, e) =>
+        top.Paint += (_, e) =>
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using var line = new Pen(Theme.Border, 1f);
-            g.DrawLine(line, side.Width - 1, 0, side.Width - 1, side.Height);
-            // Brand tile
-            var tile = new RectangleF(18, 20, 44, 44);
-            using (var path = Theme.RoundRect(tile, 13f))
+            using (var bg = new LinearGradientBrush(top.ClientRectangle,
+                       Color.FromArgb(10, 14, 22), Color.FromArgb(15, 20, 33), LinearGradientMode.Horizontal))
+                g.FillRectangle(bg, top.ClientRectangle);
+
+            // brand tile
+            var tile = new RectangleF(16, 14, 36, 36);
+            using (var path = Theme.RoundRect(tile, 11f))
             using (var b = new LinearGradientBrush(tile, Theme.Accent, Theme.Accent2, LinearGradientMode.ForwardDiagonal))
                 g.FillPath(b, path);
-            using (var f = new Font(Theme.UiFamily, 15f, FontStyle.Bold))
+            using (var f = new Font(Theme.UiFamily, 13f, FontStyle.Bold))
             using (var tb = new SolidBrush(Color.White))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 g.DrawString("H", f, tb, tile, sf);
-            using (var f1 = new Font(Theme.UiFamily, 15f, FontStyle.Bold))
+
+            using (var f1 = new Font(Theme.UiFamily, 13.5f, FontStyle.Bold))
             using (var b1 = new SolidBrush(Theme.Text))
-                g.DrawString("HMD", f1, b1, 70, 20);
+                g.DrawString("HMD", f1, b1, 60, 8);
             using (var f2 = new Font(Theme.UiFamily, 8.5f, FontStyle.Regular))
-            using (var b2 = new SolidBrush(Theme.Muted))
-                g.DrawString("Launcher", f2, b2, 71, 45);
-            using (var line2 = new Pen(Theme.Border, 1f))
-                g.DrawLine(line2, 16, 84, 196, 84);
+            using (var b2 = new SolidBrush(Color.FromArgb(126, 142, 166)))
+                g.DrawString("Launcher", f2, b2, 122, 13);
+            using (var f3 = new Font(Theme.UiFamily, 7.5f, FontStyle.Regular))
+            using (var b3 = new SolidBrush(Color.FromArgb(82, 96, 120)))
+                g.DrawString("v" + ProjectVersion, f3, b3, 61, 34);
+
+            using var line = new Pen(Theme.Border, 1f);
+            g.DrawLine(line, 0, top.Height - 1, top.Width, top.Height - 1);
         };
-        Controls.Add(side);
+        Controls.Add(top);
 
         var names = new[] { "首页", "账户", "下载安装", "设置" };
-        var hints = new[] { "启动游戏", "正版 / 离线 / LittleSkin", "游戏本体与镜像", "内存与下载渠道" };
         for (int i = 0; i < names.Length; i++)
         {
             int index = i;
-            var nb = new NavButton(names[i], hints[i])
+            var nb = new TopNavButton(names[i])
             {
-                Bounds = new Rectangle(12, 104 + i * 58, 188, 50),
+                Bounds = new Rectangle(184 + i * 108, 13, 100, 38),
             };
             nb.Click += (_, _) => ShowPage(index);
             _navButtons[i] = nb;
-            side.Controls.Add(nb);
+            top.Controls.Add(nb);
         }
 
         var lblAuthor = new LinkLabel
@@ -171,35 +191,138 @@ internal sealed partial class MainForm : Form
             VisitedLinkColor = Theme.Accent2,
             LinkBehavior = LinkBehavior.HoverUnderline,
             BackColor = Color.Transparent,
-            Bounds = new Rectangle(16, 646, 184, 20),
+            TextAlign = ContentAlignment.MiddleRight,
+            Bounds = new Rectangle(950, 13, 242, 20),
         };
         lblAuthor.LinkClicked += (_, _) => OpenUrl(BiliUrl);
-        side.Controls.Add(lblAuthor);
+        top.Controls.Add(lblAuthor);
 
-        side.Controls.Add(new Label
+        var lblFans = new Label
         {
             Text = "粉丝群：1070539712",
             Font = Theme.FontSmall,
-            ForeColor = Theme.Muted,
+            ForeColor = Color.FromArgb(112, 126, 150),
             BackColor = Color.Transparent,
-            Bounds = new Rectangle(16, 670, 184, 18),
-        });
-        side.Controls.Add(new Label
+            TextAlign = ContentAlignment.MiddleRight,
+            Bounds = new Rectangle(950, 34, 242, 18),
+        };
+        top.Controls.Add(lblFans);
+    }
+
+    // ---------- 左侧：登录方式 ----------
+    private void BuildLoginDock()
+    {
+        var card = MakeCard(16, 80, 316, 252);
+        Controls.Add(card);
+        card.Controls.Add(MakeLabel("登录方式", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 12, 120, 18));
+        var badge = MakeLabel("当前账户", Theme.FontSmall, Theme.Accent2, 204, 12, 96, 18);
+        badge.TextAlign = ContentAlignment.MiddleRight;
+        card.Controls.Add(badge);
+
+        _picSideAvatar.SetBounds(16, 38, 46, 46);
+        _picSideAvatar.SizeMode = PictureBoxSizeMode.Zoom;
+        _picSideAvatar.BackColor = Color.Transparent;
+        card.Controls.Add(_picSideAvatar);
+        _lblSideName.Font = new Font(Theme.UiFamily, 11.5f, FontStyle.Bold);
+        _lblSideName.ForeColor = Theme.Text;
+        _lblSideName.AutoEllipsis = true;
+        _lblSideName.SetBounds(72, 36, 228, 24);
+        card.Controls.Add(_lblSideName);
+        _lblSideKind.Font = Theme.FontSmall;
+        _lblSideKind.ForeColor = Theme.Accent2;
+        _lblSideKind.AutoEllipsis = true;
+        _lblSideKind.SetBounds(72, 58, 228, 18);
+        card.Controls.Add(_lblSideKind);
+        _lblSideUuid.Font = Theme.FontMono;
+        _lblSideUuid.ForeColor = Theme.Muted;
+        _lblSideUuid.AutoEllipsis = true;
+        _lblSideUuid.SetBounds(72, 79, 228, 18);
+        card.Controls.Add(_lblSideUuid);
+
+        var btnOfficial = new FlatButton("正版登录（官方启动器）", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
         {
-            Text = $"HMD Launcher v{ProjectVersion}",
-            Font = Theme.FontSmall,
-            ForeColor = Color.FromArgb(104, 118, 140),
-            BackColor = Color.Transparent,
-            Bounds = new Rectangle(16, 696, 184, 18),
-        });
-        side.Controls.Add(new Label
+            Font = Theme.FontUi,
+            Primary = true,
+        };
+        btnOfficial.Bounds = new Rectangle(16, 108, 284, 40);
+        btnOfficial.Click += (_, _) => AddOfficialAccount();
+        card.Controls.Add(btnOfficial);
+
+        var btnOffline = MakeSmallButton("离线登录", 16, 158, 138, 36);
+        btnOffline.Click += (_, _) => AddOfflineAccount();
+        card.Controls.Add(btnOffline);
+
+        var btnYgg = MakeSmallButton("LittleSkin 登录", 162, 158, 138, 36);
+        btnYgg.Click += (_, _) => AddYggdrasilAccount();
+        card.Controls.Add(btnYgg);
+
+        var btnManage = MakeSmallButton("管理账户 / 切换当前账户", 16, 204, 284, 32);
+        btnManage.Click += (_, _) => ShowPage(1);
+        card.Controls.Add(btnManage);
+    }
+
+    // ---------- 左侧：3D 皮肤预览 ----------
+    private void BuildPreviewDock()
+    {
+        var card = MakeCard(16, 344, 316, 420);
+        Controls.Add(card);
+        card.Controls.Add(MakeLabel("3D 皮肤预览", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 12, 130, 18));
+        var hint = MakeLabel("拖动旋转 · 滚轮缩放", Theme.FontSmall, Color.FromArgb(105, 120, 144), 146, 12, 154, 18);
+        hint.TextAlign = ContentAlignment.MiddleRight;
+        card.Controls.Add(hint);
+
+        _skinPreview.Bounds = new Rectangle(12, 34, 292, 320);
+        card.Controls.Add(_skinPreview);
+
+        _lblPreviewName.Font = new Font(Theme.UiFamily, 10.5f, FontStyle.Bold);
+        _lblPreviewName.ForeColor = Theme.Text;
+        _lblPreviewName.TextAlign = ContentAlignment.MiddleLeft;
+        _lblPreviewName.AutoEllipsis = true;
+        _lblPreviewName.SetBounds(16, 360, 284, 22);
+        card.Controls.Add(_lblPreviewName);
+        _lblPreviewMeta.Font = Theme.FontSmall;
+        _lblPreviewMeta.ForeColor = Theme.Muted;
+        _lblPreviewMeta.TextAlign = ContentAlignment.MiddleLeft;
+        _lblPreviewMeta.AutoEllipsis = true;
+        _lblPreviewMeta.SetBounds(16, 383, 284, 20);
+        card.Controls.Add(_lblPreviewMeta);
+    }
+
+    // ---------- 右下角：启动坞 ----------
+    private void BuildLaunchDock()
+    {
+        var dock = MakeCard(348, 696, 848, 68);
+        Controls.Add(dock);
+
+        var serverBox = MakeTextBoxPanel(_txtServerHome, 14, 16, 286, 36);
+        _txtServerHome.PlaceholderText = "服务器地址（可选）";
+        dock.Controls.Add(serverBox);
+
+        _lblLaunchStatus.Font = Theme.FontSmall;
+        _lblLaunchStatus.ForeColor = Theme.Muted;
+        _lblLaunchStatus.AutoEllipsis = true;
+        _lblLaunchStatus.TextAlign = ContentAlignment.MiddleLeft;
+        _lblLaunchStatus.SetBounds(310, 12, 214, 44);
+        _lblLaunchStatus.Text = "准备就绪";
+        dock.Controls.Add(_lblLaunchStatus);
+
+        _btnStop = new FlatButton("结束游戏", Theme.Panel2, Color.FromArgb(44, 55, 76), Color.FromArgb(34, 43, 60), Theme.Text)
         {
-            Text = "非官方粉丝作品\n与 Horizon 官方无关",
-            Font = new Font(Theme.UiFamily, 7.5f, FontStyle.Regular),
-            ForeColor = Color.FromArgb(88, 100, 120),
-            BackColor = Color.Transparent,
-            Bounds = new Rectangle(16, 718, 184, 32),
-        });
+            Font = Theme.FontUi,
+            Enabled = false,
+        };
+        _btnStop.Bounds = new Rectangle(532, 16, 84, 36);
+        _btnStop.Click += async (_, _) => await StopGameAsync();
+        dock.Controls.Add(_btnStop);
+
+        _btnLaunch = new FlatButton("启动游戏", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
+        {
+            Font = new Font(Theme.UiFamily, 12f, FontStyle.Bold),
+            Primary = true,
+        };
+        _btnLaunch.Bounds = new Rectangle(624, 12, 210, 44);
+        _btnLaunch.Click += async (_, _) => await LaunchGameAsync();
+        dock.Controls.Add(_btnLaunch);
     }
 
     private void ShowPage(int index)
@@ -212,10 +335,15 @@ internal sealed partial class MainForm : Form
         }
         if (index == 0) RefreshHome();
         else if (index == 1) RefreshAccounts();
-        else if (index == 2) RefreshDownloadPage();
+        else if (index == 2)
+        {
+            RefreshDownloadPage();
+            UpdateSkinPreview(CurrentAccount);
+        }
         else
         {
             RefreshSettings();
+            UpdateSkinPreview(CurrentAccount);
             if (_cmbMirror.IsHandleCreated) _cmbMirror.Refresh();
         }
     }
@@ -223,89 +351,74 @@ internal sealed partial class MainForm : Form
     // ---------- Home page ----------
     private void BuildHomePage()
     {
-        AddPageHeader(_pageHome, "首页", "HMD Launcher · 第三方开源启动器");
+        AddPageHeader(_pageHome, "首页", "当前账户 · 游戏环境 · 启动配置与运行日志");
 
-        // Account card
-        var cardAcc = MakeCard(22, 90, 844, 124);
-        _pageHome.Controls.Add(cardAcc);
-        cardAcc.Controls.Add(MakeLabel("当前账户", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 200, 18));
-        _picHomeAvatar.SetBounds(20, 34, 70, 70);
-        _picHomeAvatar.SizeMode = PictureBoxSizeMode.Zoom;
-        _picHomeAvatar.BackColor = Color.Transparent;
-        cardAcc.Controls.Add(_picHomeAvatar);
-        _lblHomeName.Font = new Font(Theme.UiFamily, 14f, FontStyle.Bold);
-        _lblHomeName.ForeColor = Theme.Text;
-        _lblHomeName.SetBounds(108, 28, 460, 30);
-        cardAcc.Controls.Add(_lblHomeName);
-        _lblHomeKind.Font = Theme.FontSmall;
-        _lblHomeKind.ForeColor = Theme.Accent2;
-        _lblHomeKind.SetBounds(110, 58, 460, 18);
-        cardAcc.Controls.Add(_lblHomeKind);
-        _lblHomeUuid.Font = Theme.FontMono;
-        _lblHomeUuid.ForeColor = Theme.Muted;
-        _lblHomeUuid.SetBounds(110, 82, 520, 20);
-        cardAcc.Controls.Add(_lblHomeUuid);
-        var btnManage = MakeSmallButton("管理账户", 706, 42, 118, 38);
-        btnManage.Click += (_, _) => ShowPage(1);
-        cardAcc.Controls.Add(btnManage);
-
-        // Game card
-        var cardGame = MakeCard(22, 228, 844, 124);
-        _pageHome.Controls.Add(cardGame);
-        cardGame.Controls.Add(MakeLabel("游戏环境", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 200, 18));
+        // 游戏环境卡片
+        var cardEnv = MakeCard(8, 64, 832, 146);
+        _pageHome.Controls.Add(cardEnv);
+        cardEnv.Controls.Add(MakeLabel("游戏环境", Theme.FontSmallBold, Theme.Accent2, 20, 12, 200, 18));
         _lblHomeGameDir.Font = Theme.FontUi;
         _lblHomeGameDir.ForeColor = Theme.Text;
         _lblHomeGameDir.AutoEllipsis = true;
-        _lblHomeGameDir.SetBounds(20, 42, 650, 22);
-        cardGame.Controls.Add(_lblHomeGameDir);
+        _lblHomeGameDir.SetBounds(20, 40, 648, 24);
+        cardEnv.Controls.Add(_lblHomeGameDir);
         _lblHomeGameStatus.Font = Theme.FontSmall;
         _lblHomeGameStatus.ForeColor = Theme.Muted;
         _lblHomeGameStatus.AutoEllipsis = true;
-        _lblHomeGameStatus.SetBounds(20, 70, 650, 36);
-        cardGame.Controls.Add(_lblHomeGameStatus);
-        var btnDetect = MakeSmallButton("重新检测", 706, 20, 118, 36);
+        _lblHomeGameStatus.SetBounds(20, 68, 648, 58);
+        cardEnv.Controls.Add(_lblHomeGameStatus);
+        var btnDetect = MakeSmallButton("重新检测", 688, 26, 124, 36);
         btnDetect.Click += (_, _) => { RefreshHome(); LogHome("已重新检测游戏环境"); };
-        cardGame.Controls.Add(btnDetect);
-        var btnOpenGame = MakeSmallButton("打开游戏目录", 706, 66, 118, 36);
+        cardEnv.Controls.Add(btnDetect);
+        var btnOpenGame = MakeSmallButton("打开游戏目录", 688, 72, 124, 36);
         btnOpenGame.Click += (_, _) => OpenFolder(_settings.GameDir);
-        cardGame.Controls.Add(btnOpenGame);
+        cardEnv.Controls.Add(btnOpenGame);
 
-        // Launch card
-        var cardLaunch = MakeCard(22, 366, 844, 162);
-        _pageHome.Controls.Add(cardLaunch);
-        cardLaunch.Controls.Add(MakeLabel("快速启动", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 200, 18));
-        cardLaunch.Controls.Add(MakeLabel("服务器地址（可选，离线 / LittleSkin / 正版在线服）", Theme.FontSmall, Theme.Muted, 20, 44, 420, 18));
-        var serverBox = MakeTextBoxPanel(_txtServerHome, 20, 64, 430);
-        _txtServerHome.PlaceholderText = "例如 play.example.com 或留空进入标题界面";
-        cardLaunch.Controls.Add(serverBox);
+        // 当前账户摘要
+        var cardAcc = MakeCard(8, 222, 410, 140);
+        _pageHome.Controls.Add(cardAcc);
+        cardAcc.Controls.Add(MakeLabel("当前账户", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 18, 12, 200, 18));
+        _picHomeAvatar.SetBounds(18, 44, 56, 56);
+        _picHomeAvatar.SizeMode = PictureBoxSizeMode.Zoom;
+        _picHomeAvatar.BackColor = Color.Transparent;
+        cardAcc.Controls.Add(_picHomeAvatar);
+        _lblHomeName.Font = new Font(Theme.UiFamily, 12f, FontStyle.Bold);
+        _lblHomeName.ForeColor = Theme.Text;
+        _lblHomeName.AutoEllipsis = true;
+        _lblHomeName.SetBounds(86, 40, 306, 24);
+        cardAcc.Controls.Add(_lblHomeName);
+        _lblHomeKind.Font = Theme.FontSmall;
+        _lblHomeKind.ForeColor = Theme.Accent2;
+        _lblHomeKind.AutoEllipsis = true;
+        _lblHomeKind.SetBounds(88, 62, 306, 18);
+        cardAcc.Controls.Add(_lblHomeKind);
+        _lblHomeUuid.Font = Theme.FontMono;
+        _lblHomeUuid.ForeColor = Theme.Muted;
+        _lblHomeUuid.AutoEllipsis = true;
+        _lblHomeUuid.SetBounds(88, 84, 192, 18);
+        cardAcc.Controls.Add(_lblHomeUuid);
+        var btnManage = MakeSmallButton("账户管理", 288, 88, 106, 30);
+        btnManage.Click += (_, _) => ShowPage(1);
+        cardAcc.Controls.Add(btnManage);
 
-        _btnLaunch = new FlatButton("启动游戏", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
-        {
-            Font = Theme.FontButton,
-        };
-        _btnLaunch.Bounds = new Rectangle(652, 54, 168, 44);
-        _btnLaunch.Click += async (_, _) => await LaunchGameAsync();
-        cardLaunch.Controls.Add(_btnLaunch);
+        // 启动配置摘要
+        var cardCfg = MakeCard(430, 222, 410, 140);
+        _pageHome.Controls.Add(cardCfg);
+        cardCfg.Controls.Add(MakeLabel("启动配置", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 18, 12, 200, 18));
+        _lblHomeConfig.Font = Theme.FontSmall;
+        _lblHomeConfig.ForeColor = Theme.Muted;
+        _lblHomeConfig.AutoEllipsis = true;
+        _lblHomeConfig.SetBounds(18, 38, 264, 78);
+        cardCfg.Controls.Add(_lblHomeConfig);
+        var btnCfg = MakeSmallButton("打开设置", 288, 88, 106, 30);
+        btnCfg.Click += (_, _) => ShowPage(3);
+        cardCfg.Controls.Add(btnCfg);
 
-        _btnStop = new FlatButton("结束游戏", Theme.Panel2, Color.FromArgb(44, 55, 76), Color.FromArgb(34, 43, 60), Theme.Text)
-        {
-            Enabled = false,
-        };
-        _btnStop.Bounds = new Rectangle(522, 54, 118, 44);
-        _btnStop.Click += async (_, _) => await StopGameAsync();
-        cardLaunch.Controls.Add(_btnStop);
-
-        _lblLaunchStatus.Font = Theme.FontSmall;
-        _lblLaunchStatus.ForeColor = Theme.Muted;
-        _lblLaunchStatus.AutoEllipsis = true;
-        _lblLaunchStatus.SetBounds(20, 112, 800, 38);
-        cardLaunch.Controls.Add(_lblLaunchStatus);
-
-        // Log card
-        var cardLog = MakeCard(22, 540, 844, 196);
+        // 运行日志
+        var cardLog = MakeCard(8, 374, 832, 220);
         _pageHome.Controls.Add(cardLog);
         cardLog.Controls.Add(MakeLabel("运行日志", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 10, 200, 18));
-        var logBox = MakeTextBoxPanel(_logHome, 14, 34, 816, 150);
+        var logBox = MakeTextBoxPanel(_logHome, 14, 34, 804, 172);
         _logHome.Multiline = true;
         _logHome.ReadOnly = true;
         _logHome.ScrollBars = RichTextBoxScrollBars.Vertical;
@@ -319,33 +432,92 @@ internal sealed partial class MainForm : Form
         cardLog.Controls.Add(logBox);
     }
 
+    private void RefreshSideLoginCard()
+    {
+        var acc = CurrentAccount;
+        _picSideAvatar.Image?.Dispose();
+        if (acc is null)
+        {
+            _picSideAvatar.Image = AvatarRenderer.RenderHead(null, 46);
+            _lblSideName.Text = "尚未添加账户";
+            _lblSideKind.Text = "请选择下方登录方式";
+            _lblSideUuid.Text = "UUID：—";
+        }
+        else if (acc.Kind == AccountKind.Official)
+        {
+            _picSideAvatar.Image = AvatarRenderer.RenderHead(null, 46);
+            _lblSideName.Text = acc.Name;
+            _lblSideKind.Text = "正版账户 · 官方启动器";
+            _lblSideUuid.Text = "UUID / 皮肤由官方启动器管理";
+        }
+        else
+        {
+            _picSideAvatar.Image = AvatarRenderer.RenderHead(acc.SkinPath, 46);
+            _lblSideName.Text = acc.Name;
+            _lblSideKind.Text = (acc.Kind == AccountKind.Yggdrasil ? "LittleSkin" : acc.KindLabel) + (acc.Slim ? " · Slim" : " · Classic");
+            _lblSideUuid.Text = "UUID：" + acc.UuidDashed;
+        }
+    }
+
+    private void UpdateSkinPreview(Account? acc)
+    {
+        if (acc is null)
+        {
+            _skinPreview.SetSkin(null, false);
+            _lblPreviewName.Text = "默认皮肤";
+            _lblPreviewMeta.Text = "登录后在这里显示你的 Minecraft 皮肤";
+            return;
+        }
+        if (acc.Kind == AccountKind.Official)
+        {
+            _skinPreview.SetSkin(null, false);
+            _lblPreviewName.Text = acc.Name;
+            _lblPreviewMeta.Text = "皮肤由 Horizon 官方启动器管理";
+            return;
+        }
+        _skinPreview.SetSkin(acc.SkinPath, acc.Slim);
+        bool hasSkin = !string.IsNullOrWhiteSpace(acc.SkinPath) && File.Exists(acc.SkinPath);
+        string kind = acc.Kind == AccountKind.Yggdrasil ? "LittleSkin" : acc.KindLabel;
+        _lblPreviewName.Text = acc.Name;
+        _lblPreviewMeta.Text = kind + (acc.Slim ? " · Slim" : " · Classic") + (hasSkin ? " · 已加载皮肤" : " · 默认皮肤");
+    }
+
     private void RefreshHome()
     {
         var acc = CurrentAccount;
+        _picHomeAvatar.Image?.Dispose();
         if (acc is null)
         {
-            _picHomeAvatar.Image?.Dispose();
-            _picHomeAvatar.Image = AvatarRenderer.RenderHead(null, 70);
+            _picHomeAvatar.Image = AvatarRenderer.RenderHead(null, 56);
             _lblHomeName.Text = "尚未添加账户";
             _lblHomeKind.Text = "正版（官方启动器）/ 离线 / LittleSkin";
             _lblHomeUuid.Text = "UUID：—";
         }
         else if (acc.Kind == AccountKind.Official)
         {
-            _picHomeAvatar.Image?.Dispose();
-            _picHomeAvatar.Image = AvatarRenderer.RenderHead(null, 70);
+            _picHomeAvatar.Image = AvatarRenderer.RenderHead(null, 56);
             _lblHomeName.Text = acc.Name;
             _lblHomeKind.Text = acc.KindLabel + " · Microsoft 正版登录";
-            _lblHomeUuid.Text = "登录、UUID 与皮肤：由 Horizon 官方启动器管理";
+            _lblHomeUuid.Text = "UUID / 皮肤：官方启动器管理";
         }
         else
         {
-            _picHomeAvatar.Image?.Dispose();
-            _picHomeAvatar.Image = AvatarRenderer.RenderHead(acc.SkinPath, 70);
+            _picHomeAvatar.Image = AvatarRenderer.RenderHead(acc.SkinPath, 56);
             _lblHomeName.Text = acc.Name;
             _lblHomeKind.Text = acc.KindLabel + (acc.Slim ? " · Slim" : " · Classic");
             _lblHomeUuid.Text = "UUID：" + acc.UuidDashed;
         }
+
+        RefreshSideLoginCard();
+        UpdateSkinPreview(acc);
+
+        string mem = _settings.MemoryLimitMb > 0 ? $"{_settings.MemoryLimitMb} MB" : "不限制";
+        string mirror = !_settings.MirrorPreferred
+            ? "GitHub 官方直连优先"
+            : (_settings.PreferredMirrorIndex == 0
+                ? "国内镜像 · 自动测速"
+                : "国内镜像 · " + MirrorDisplayName(_settings.PreferredMirrorIndex));
+        _lblHomeConfig.Text = $"内存上限：{mem}\n下载渠道：{mirror}\n启动方式：{(acc?.Kind == AccountKind.Official ? "Horizon 官方启动器" : "HMD + 本地认证桥")}";
 
         _lblHomeGameDir.Text = "游戏目录：" + (string.IsNullOrWhiteSpace(_settings.GameDir) ? "未设置" : _settings.GameDir);
         try
@@ -362,7 +534,7 @@ internal sealed partial class MainForm : Form
         _txtServerHome.Text = _settings.LastServer;
         bool running = _game is not null && !SafeHasExited(_game.Process);
         _btnLaunch.Enabled = !running && !_launching;
-        _btnLaunch.Text = running ? "游戏运行中" : (acc?.Kind == AccountKind.Official ? "启动正版游戏" : "启动游戏");
+        _btnLaunch.Text = running ? "游戏运行中" : "启动游戏";
         _btnStop.Enabled = running;
     }
 
@@ -371,10 +543,10 @@ internal sealed partial class MainForm : Form
     {
         AddPageHeader(_pageAccounts, "账户", "正版登录（官方启动器） · 离线登录 · LittleSkin 第三方登录 · 皮肤与 UUID");
 
-        var cardList = MakeCard(22, 86, 334, 448);
+        var cardList = MakeCard(8, 64, 294, 356);
         _pageAccounts.Controls.Add(cardList);
-        cardList.Controls.Add(MakeLabel("账户列表", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 12, 200, 18));
-        var listBox = MakeTextBoxPanel(_lstAccounts, 14, 36, 306, 256);
+        cardList.Controls.Add(MakeLabel("账户列表", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 10, 200, 18));
+        var listBox = MakeTextBoxPanel(_lstAccounts, 12, 36, 270, 244);
         _lstAccounts.DrawMode = DrawMode.OwnerDrawFixed;
         _lstAccounts.ItemHeight = 54;
         _lstAccounts.BackColor = Theme.Input;
@@ -389,60 +561,62 @@ internal sealed partial class MainForm : Form
         listBox.Controls.Add(_lstAccounts);
         cardList.Controls.Add(listBox);
 
-        var btnOfficial = new FlatButton("正版登录（官方启动器）", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
+        var lblListHint = new Label
         {
-            Font = Theme.FontUi,
+            Text = "在左侧「登录方式」添加新账户",
+            Font = Theme.FontSmall,
+            ForeColor = Color.FromArgb(105, 120, 144),
+            BackColor = Color.Transparent,
+            Bounds = new Rectangle(16, 286, 262, 18),
         };
-        btnOfficial.Bounds = new Rectangle(14, 300, 306, 36);
-        btnOfficial.Click += (_, _) => AddOfficialAccount();
-        cardList.Controls.Add(btnOfficial);
-        var btnOffline = MakeSmallButton("离线登录", 14, 342, 146, 34);
-        btnOffline.Click += (_, _) => AddOfflineAccount();
-        cardList.Controls.Add(btnOffline);
-        var btnYgg = MakeSmallButton("第三方登录", 168, 342, 152, 34);
-        btnYgg.Click += (_, _) => AddYggdrasilAccount();
-        cardList.Controls.Add(btnYgg);
+        cardList.Controls.Add(lblListHint);
+
         var btnDelete = new FlatButton("删除所选账户", Theme.Panel2, Color.FromArgb(48, 32, 40), Color.FromArgb(36, 24, 30), Color.FromArgb(255, 142, 134))
         {
             Font = Theme.FontUi,
         };
-        btnDelete.Bounds = new Rectangle(14, 382, 306, 34);
+        btnDelete.Bounds = new Rectangle(12, 310, 270, 34);
         btnDelete.Click += (_, _) => DeleteSelectedAccount();
         cardList.Controls.Add(btnDelete);
 
-        var cardDetail = MakeCard(366, 86, 500, 448);
+        var cardDetail = MakeCard(314, 64, 526, 356);
         _pageAccounts.Controls.Add(cardDetail);
-        _picAccAvatar.SetBounds(26, 26, 104, 104);
+        _picAccAvatar.SetBounds(20, 20, 96, 96);
         _picAccAvatar.SizeMode = PictureBoxSizeMode.Zoom;
         _picAccAvatar.BackColor = Color.Transparent;
         cardDetail.Controls.Add(_picAccAvatar);
-        _lblAccName.Font = new Font(Theme.UiFamily, 16f, FontStyle.Bold);
+        _lblAccName.Font = new Font(Theme.UiFamily, 15f, FontStyle.Bold);
         _lblAccName.ForeColor = Theme.Text;
         _lblAccName.AutoEllipsis = true;
-        _lblAccName.SetBounds(148, 28, 330, 32);
+        _lblAccName.SetBounds(132, 22, 372, 30);
         cardDetail.Controls.Add(_lblAccName);
         _lblAccKind.Font = Theme.FontSmall;
         _lblAccKind.ForeColor = Theme.Accent2;
-        _lblAccKind.SetBounds(150, 62, 330, 18);
+        _lblAccKind.AutoEllipsis = true;
+        _lblAccKind.SetBounds(134, 54, 372, 18);
         cardDetail.Controls.Add(_lblAccKind);
         _lblAccUuid.Font = Theme.FontMono;
         _lblAccUuid.ForeColor = Theme.Muted;
-        _lblAccUuid.SetBounds(150, 86, 340, 20);
+        _lblAccUuid.AutoEllipsis = true;
+        _lblAccUuid.SetBounds(134, 76, 372, 20);
         cardDetail.Controls.Add(_lblAccUuid);
         _lblAccServer.Font = Theme.FontSmall;
         _lblAccServer.ForeColor = Theme.Muted;
         _lblAccServer.AutoEllipsis = true;
-        _lblAccServer.SetBounds(150, 110, 340, 18);
+        _lblAccServer.SetBounds(134, 98, 372, 18);
         cardDetail.Controls.Add(_lblAccServer);
 
-        _btnAccUse = new FlatButton("设为当前账户", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White);
-        _btnAccUse.Bounds = new Rectangle(26, 152, 146, 38);
+        _btnAccUse = new FlatButton("设为当前账户", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
+        {
+            Font = Theme.FontUi,
+        };
+        _btnAccUse.Bounds = new Rectangle(20, 124, 128, 34);
         _btnAccUse.Click += (_, _) => UseSelectedAccount();
         cardDetail.Controls.Add(_btnAccUse);
-        _btnAccSkin = MakeSmallButton("更换离线皮肤…", 180, 152, 154, 38);
+        _btnAccSkin = MakeSmallButton("更换离线皮肤…", 156, 124, 140, 34);
         _btnAccSkin.Click += (_, _) => ChangeOfflineSkin();
         cardDetail.Controls.Add(_btnAccSkin);
-        _btnAccCopy = MakeSmallButton("复制 UUID", 342, 152, 130, 38);
+        _btnAccCopy = MakeSmallButton("复制 UUID", 304, 124, 112, 34);
         _btnAccCopy.Click += (_, _) =>
         {
             var acc = SelectedAccount;
@@ -450,36 +624,36 @@ internal sealed partial class MainForm : Form
             try { Clipboard.SetText(acc.UuidDashed); _lblSettingsStatus.Text = ""; LogHome("已复制 UUID：" + acc.UuidDashed); } catch { }
         };
         cardDetail.Controls.Add(_btnAccCopy);
-        _btnAccOfficial = MakeSmallButton("打开官方启动器登录…", 180, 152, 204, 38);
+        _btnAccOfficial = MakeSmallButton("打开官方启动器登录…", 156, 124, 200, 34);
         _btnAccOfficial.Visible = false;
         _btnAccOfficial.Click += (_, _) => OpenOfficialLauncherForLogin();
         cardDetail.Controls.Add(_btnAccOfficial);
 
         _lblAccSkin.Font = Theme.FontSmall;
         _lblAccSkin.ForeColor = Theme.Muted;
-        _lblAccSkin.SetBounds(28, 206, 444, 42);
+        _lblAccSkin.SetBounds(22, 166, 486, 44);
         cardDetail.Controls.Add(_lblAccSkin);
 
         var note = new Label
         {
-            Text = "说明\n• 正版账户（官方启动器）：保留 Microsoft 正版登录；由 Horizon 官方启动器完成登录/正版验证并启动游戏，HMD 不读取、不保存令牌。\n• 离线账户：标准离线 UUID（MD5(\"OfflinePlayer:\"+名称)）+ 本地皮肤。\n• LittleSkin / Yggdrasil：真实 UUID、皮肤与本地认证桥。\n• 三者都是独立账户，可在列表中切换「设为当前账户」。",
+            Text = "• 正版：由官方启动器完成登录与验证，HMD 不保存 Microsoft 令牌\n• 离线：标准离线 UUID + 本地皮肤（支持 64×64 / 64×32）\n• LittleSkin：真实 UUID 与皮肤，密码仅本次使用、不保存\n• 第三方令牌保存在本机 %APPDATA%\\HMDLauncher\n• 点选左侧列表账户，可在左下 3D 预览查看皮肤",
             Font = Theme.FontSmall,
             ForeColor = Color.FromArgb(110, 124, 146),
             BackColor = Color.Transparent,
-            Bounds = new Rectangle(28, 258, 444, 176),
+            Bounds = new Rectangle(22, 216, 486, 126),
         };
         cardDetail.Controls.Add(note);
 
-        var cardInfo = MakeCard(22, 550, 844, 186);
+        var cardInfo = MakeCard(8, 432, 832, 162);
         _pageAccounts.Controls.Add(cardInfo);
-        cardInfo.Controls.Add(MakeLabel("登录方式说明", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 200, 18));
+        cardInfo.Controls.Add(MakeLabel("账户与登录说明", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 200, 18));
         cardInfo.Controls.Add(new Label
         {
-            Text = "1. 正版登录（保留 Microsoft 正版验证）：点「正版登录（官方启动器）」→「打开官方启动器登录…」完成 Microsoft 登录 → 回到 HMD 点「启动正版游戏」。HMD 调用官方 horizon-launcher.exe play，正版在线服、UUID 与皮肤都由官方启动器处理。\n2. 离线登录：名称 1–16 位（字母/数字/下划线），UUID 与 Java 版离线模式一致；可指定 64×64 或 64×32 皮肤。\n3. 第三方登录：兼容 LittleSkin 等 authlib-injector / Yggdrasil 服务器，默认地址 https://littleskin.cn/api/yggdrasil；启动时使用角色真实 UUID 与皮肤，并通过本地认证桥转发在线服会话验证。\n4. 密码只在登录那一刻使用，不会写入 accounts.json；第三方令牌保存在本机 %APPDATA%\\HMDLauncher，请勿分享配置文件。",
+            Text = "1. 正版：左侧点「正版登录（官方启动器）」→「打开官方启动器登录…」完成 Microsoft 登录 → 回到任意页面点右下角「启动游戏」。\n2. 离线：名称 1–16 位（字母/数字/下划线），UUID 与 Java 离线模式一致；可指定 64×64 或 64×32 皮肤。\n3. LittleSkin：默认地址 https://littleskin.cn/api/yggdrasil；首次使用请先完成邮箱验证并创建角色；登录后左侧 3D 预览会显示下载到的皮肤。\n4. 密码只在登录时使用；第三方令牌保存在本机 %APPDATA%\\HMDLauncher，请勿分享配置文件。",
             Font = Theme.FontSmall,
             ForeColor = Theme.Muted,
             BackColor = Color.Transparent,
-            Bounds = new Rectangle(20, 38, 806, 142),
+            Bounds = new Rectangle(20, 38, 796, 114),
         });
     }
 
@@ -514,6 +688,7 @@ internal sealed partial class MainForm : Form
     private void RefreshAccountDetail()
     {
         var acc = SelectedAccount;
+        UpdateSkinPreview(acc ?? CurrentAccount);
         if (acc is null)
         {
             _picAccAvatar.Image?.Dispose();
@@ -629,14 +804,14 @@ internal sealed partial class MainForm : Form
         if (exe is null)
         {
             MessageBox.Show(this,
-                "已添加「正版账户（官方启动器）」。\n\n但还没有找到 Horizon 官方启动器（horizon-launcher.exe）。请先在「下载安装」页安装官方启动器，或手动运行一次官方启动器并完成 Microsoft 登录。\n\n登录完成后回到 HMD，保持选择该正版账户并点击「启动正版游戏」。",
+                "已添加「正版账户（官方启动器）」。\n\n但还没有找到 Horizon 官方启动器（horizon-launcher.exe）。请先在「下载安装」页安装官方启动器，或手动运行一次官方启动器并完成 Microsoft 登录。\n\n登录完成后回到 HMD，保持选择该正版账户并点击右下角「启动游戏」。",
                 "正版登录（官方启动器）", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         if (isNew)
         {
             var r = MessageBox.Show(this,
-                "正版登录由 Horizon 官方启动器完成，HMD 不读取、不保存你的 Microsoft 令牌。\n\n现在打开官方启动器完成 Microsoft 登录吗？\n登录成功后回到 HMD，点击「启动正版游戏」即可由官方启动器完成正版验证并启动。",
+                "正版登录由 Horizon 官方启动器完成，HMD 不读取、不保存你的 Microsoft 令牌。\n\n现在打开官方启动器完成 Microsoft 登录吗？\n登录成功后回到 HMD，点击右下角「启动游戏」即可由官方启动器完成正版验证并启动。",
                 "正版登录（官方启动器）", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (r == DialogResult.Yes) OpenOfficialLauncherForLogin();
         }
@@ -757,11 +932,11 @@ internal sealed partial class MainForm : Form
         AddPageHeader(_pageSettings, "设置", "下载渠道 · 游戏内存分配 · 游戏目录");
 
         // Download channel card
-        var cardDl = MakeCard(22, 86, 844, 170);
+        var cardDl = MakeCard(8, 56, 832, 146);
         _pageSettings.Controls.Add(cardDl);
-        cardDl.Controls.Add(MakeLabel("下载渠道（国内镜像）", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 300, 18));
+        cardDl.Controls.Add(MakeLabel("下载渠道（国内镜像）", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 18, 10, 300, 18));
         _chkMirrorSettings.Text = "优先使用国内镜像下载";
-        _chkMirrorSettings.SetBounds(20, 44, 260, 28);
+        _chkMirrorSettings.SetBounds(18, 38, 260, 28);
         _chkMirrorSettings.CheckedChanged += (_, _) =>
         {
             _settings.MirrorPreferred = _chkMirrorSettings.Checked;
@@ -770,14 +945,14 @@ internal sealed partial class MainForm : Form
         };
         cardDl.Controls.Add(_chkMirrorSettings);
 
-        cardDl.Controls.Add(MakeLabel("国内镜像线路", Theme.FontSmall, Theme.Muted, 314, 42, 128, 18));
+        cardDl.Controls.Add(MakeLabel("国内镜像线路", Theme.FontSmall, Theme.Muted, 304, 36, 128, 18));
         _cmbMirror.AddItems(
             "自动测速（推荐）",
             "gh-proxy.com",
             "ghproxy.net",
             "gh.bravetimes.cn",
             "v4.gh-proxy.org");
-        _cmbMirror.SetBounds(314, 64, 184, 32);
+        _cmbMirror.SetBounds(304, 58, 204, 32);
         _cmbMirror.SelectedIndexChanged += (_, _) =>
         {
             if (_syncingMirror) return;
@@ -789,22 +964,22 @@ internal sealed partial class MainForm : Form
         };
         cardDl.Controls.Add(_cmbMirror);
 
-        _btnTestSettings = MakeSmallButton("测试下载延迟", 518, 58, 138, 36);
+        _btnTestSettings = MakeSmallButton("测试下载延迟", 524, 54, 138, 36);
         _btnTestSettings.Click += async (_, _) => await TestMirrorFromSettingsAsync();
         cardDl.Controls.Add(_btnTestSettings);
 
         _lblMirrorResult.Font = Theme.FontSmall;
         _lblMirrorResult.ForeColor = Theme.Muted;
-        _lblMirrorResult.SetBounds(20, 102, 790, 54);
+        _lblMirrorResult.SetBounds(18, 96, 796, 42);
         _lblMirrorResult.AutoEllipsis = true;
         cardDl.Controls.Add(_lblMirrorResult);
 
         // Memory card
-        var cardMem = MakeCard(22, 268, 844, 188);
+        var cardMem = MakeCard(8, 212, 832, 184);
         _pageSettings.Controls.Add(cardMem);
-        cardMem.Controls.Add(MakeLabel("游戏内存分配", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 300, 18));
+        cardMem.Controls.Add(MakeLabel("游戏内存分配", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 18, 10, 300, 18));
         _chkMemLimit.Text = "限制游戏进程内存上限";
-        _chkMemLimit.SetBounds(20, 42, 260, 28);
+        _chkMemLimit.SetBounds(18, 36, 260, 28);
         _chkMemLimit.CheckedChanged += (_, _) =>
         {
             if (_syncingSettings) { _trackMem.Enabled = _chkMemLimit.Checked; return; }
@@ -823,7 +998,7 @@ internal sealed partial class MainForm : Form
         _trackMem.TickFrequency = 2048;
         _trackMem.Value = 8192;
         _trackMem.BackColor = Theme.Panel;
-        _trackMem.SetBounds(20, 84, 560, 40);
+        _trackMem.SetBounds(18, 72, 520, 44);
         _trackMem.ValueChanged += (_, _) =>
         {
             if (_syncingSettings) { UpdateMemoryLabel(); return; }
@@ -838,25 +1013,25 @@ internal sealed partial class MainForm : Form
 
         _lblMemValue.Font = new Font(Theme.UiFamily, 12f, FontStyle.Bold);
         _lblMemValue.ForeColor = Theme.Accent2;
-        _lblMemValue.SetBounds(598, 84, 220, 30);
+        _lblMemValue.SetBounds(552, 78, 250, 30);
         cardMem.Controls.Add(_lblMemValue);
         cardMem.Controls.Add(new Label
         {
-            Text = "通过 Windows 作业对象限制 horizon-client.exe 的提交内存（不是预分配）；关闭开关表示不限制。\n数值过小可能导致游戏崩溃或加载世界失败。只对通过 HMD 启动的游戏生效；正版模式下同时覆盖官方启动器 CLI 与其启动的游戏进程。",
+            Text = "通过 Windows 作业对象限制 horizon-client.exe 提交内存（非预分配）；数值过小可能崩溃，关闭表示不限制。\n只对通过 HMD 启动的游戏生效；正版模式下覆盖官方启动器及其启动的游戏进程。",
             Font = Theme.FontSmall,
             ForeColor = Color.FromArgb(110, 124, 146),
             BackColor = Color.Transparent,
-            Bounds = new Rectangle(20, 130, 800, 44),
+            Bounds = new Rectangle(18, 132, 796, 44),
         });
 
         // Game directory card
-        var cardDir = MakeCard(22, 468, 844, 150);
+        var cardDir = MakeCard(8, 402, 832, 124);
         _pageSettings.Controls.Add(cardDir);
-        cardDir.Controls.Add(MakeLabel("游戏目录", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 300, 18));
-        var dirBox = MakeTextBoxPanel(_txtGameDir, 20, 44, 554, 36);
+        cardDir.Controls.Add(MakeLabel("游戏目录", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 18, 10, 300, 18));
+        var dirBox = MakeTextBoxPanel(_txtGameDir, 18, 40, 548, 36);
         _txtGameDir.PlaceholderText = @"例如 F:\rustmc\game";
         cardDir.Controls.Add(dirBox);
-        var btnBrowse = MakeSmallButton("浏览…", 586, 44, 90, 36);
+        var btnBrowse = MakeSmallButton("浏览…", 570, 40, 88, 36);
         btnBrowse.Click += (_, _) =>
         {
             using var dlg = new FolderBrowserDialog
@@ -868,7 +1043,7 @@ internal sealed partial class MainForm : Form
             if (dlg.ShowDialog(this) == DialogResult.OK) _txtGameDir.Text = dlg.SelectedPath;
         };
         cardDir.Controls.Add(btnBrowse);
-        var btnAutoDetect = MakeSmallButton("自动检测", 684, 44, 138, 36);
+        var btnAutoDetect = MakeSmallButton("自动检测", 662, 40, 150, 36);
         btnAutoDetect.Click += (_, _) =>
         {
             _txtGameDir.Text = AppStore.AutoDetectGameDir(_settings.InstallRoot);
@@ -877,28 +1052,29 @@ internal sealed partial class MainForm : Form
         cardDir.Controls.Add(btnAutoDetect);
         cardDir.Controls.Add(new Label
         {
-            Text = "目录中应包含 saves、logs 等文件夹；HMD 会自动在上级 launcher\\versions 或 %APPDATA%\\horizon-launcher 中寻找游戏本体与已准备的资源。",
+            Text = "目录含 saves、logs；HMD 会自动查找 launcher\\versions 与 %APPDATA%\\horizon-launcher。",
             Font = Theme.FontSmall,
             ForeColor = Color.FromArgb(110, 124, 146),
             BackColor = Color.Transparent,
-            Bounds = new Rectangle(20, 94, 804, 40),
+            Bounds = new Rectangle(18, 84, 796, 34),
         });
 
         var btnSave = new FlatButton("保存设置", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
         {
             Font = Theme.FontButton,
+            Primary = true,
         };
-        btnSave.Bounds = new Rectangle(724, 648, 142, 42);
+        btnSave.Bounds = new Rectangle(690, 534, 150, 42);
         btnSave.Click += (_, _) => SaveSettingsFromUi(showMessage: true);
         _pageSettings.Controls.Add(btnSave);
 
-        var btnOpenCfg = MakeSmallButton("打开配置目录", 554, 650, 154, 38);
+        var btnOpenCfg = MakeSmallButton("打开配置目录", 8, 536, 154, 38);
         btnOpenCfg.Click += (_, _) => OpenFolder(AppStore.DataDir);
         _pageSettings.Controls.Add(btnOpenCfg);
 
         _lblSettingsStatus.Font = Theme.FontSmall;
         _lblSettingsStatus.ForeColor = Theme.Success;
-        _lblSettingsStatus.SetBounds(24, 654, 520, 24);
+        _lblSettingsStatus.SetBounds(178, 542, 496, 24);
         _pageSettings.Controls.Add(_lblSettingsStatus);
     }
 
@@ -1032,7 +1208,7 @@ internal sealed partial class MainForm : Form
         var acc = CurrentAccount;
         if (acc is null)
         {
-            MessageBox.Show(this, "还没有账户。请先在「账户」页点「正版登录（官方启动器）」，或添加离线账户 / LittleSkin 第三方账户。",
+            MessageBox.Show(this, "还没有账户。请先在左侧「登录方式」点「正版登录（官方启动器）」，或添加离线账户 / LittleSkin 第三方账户。",
                 "HMD Launcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
             ShowPage(1);
             return;
@@ -1068,7 +1244,7 @@ internal sealed partial class MainForm : Form
                     _lblLaunchStatus.Text = code == 0 ? "游戏已退出（退出码 0）" : $"{(officialAcc ? "正版启动器/游戏" : "游戏")}已退出（退出码 {code}）";
                     LogHome($"{(officialAcc ? "官方启动器/游戏" : "游戏")}已退出 · 退出码 {code}");
                     if (officialAcc && code != 0)
-                        LogHome("提示：正版模式由 Horizon 官方启动器完成登录校验。若日志提示未登录或未拥有游戏，请在「账户」页选择正版账户后点「打开官方启动器登录…」完成 Microsoft 正版登录，再点击「启动正版游戏」。");
+                        LogHome("提示：正版模式由 Horizon 官方启动器完成登录校验。若日志提示未登录或未拥有游戏，请在左侧「登录方式」选择正版账户后点「打开官方启动器登录…」完成 Microsoft 正版登录，再点击右下角「启动游戏」。");
                 }
                 _game = null;
                 _runningGameAccount = null;
@@ -1155,7 +1331,7 @@ internal sealed partial class MainForm : Form
         _settings.LastServer = _txtServerHome.Text.Trim();
         AppStore.SaveSettings(_settings);
         try { _testCts?.Cancel(); } catch { }
-        if (_running)
+        if (_running || _modDownloading || _histDownloading)
         {
             var r = MessageBox.Show(this, "下载仍在进行中，确定要退出吗？", "HMD Launcher",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
@@ -1165,7 +1341,11 @@ internal sealed partial class MainForm : Form
                 return;
             }
             try { _cts?.Cancel(); } catch { }
+            try { _modDownloadCts?.Cancel(); } catch { }
+            try { _histDownloadCts?.Cancel(); } catch { }
         }
+        try { _modLoadCts?.Cancel(); } catch { }
+        try { _histLoadCts?.Cancel(); } catch { }
         if (_game is not null && !SafeHasExited(_game.Process))
         {
             // Let the game keep running, as the official launcher does.
@@ -1216,20 +1396,20 @@ internal sealed partial class MainForm : Form
         page.Controls.Add(new Label
         {
             Text = title,
-            Font = Theme.FontTitle,
+            Font = new Font(Theme.UiFamily, 16f, FontStyle.Bold),
             ForeColor = Theme.Text,
             BackColor = Color.Transparent,
             AutoSize = true,
-            Location = new Point(22, 14),
+            Location = new Point(22, 0),
         });
         page.Controls.Add(new Label
         {
             Text = subtitle,
-            Font = Theme.FontSub,
+            Font = Theme.FontSmall,
             ForeColor = Theme.Muted,
             BackColor = Color.Transparent,
             AutoSize = true,
-            Location = new Point(24, 52),
+            Location = new Point(24, 33),
         });
     }
 
@@ -1301,27 +1481,24 @@ internal sealed partial class MainForm : Form
     }
 }
 
-internal sealed class NavButton : Button
+internal sealed class TopNavButton : Control
 {
     private readonly string _title;
-    private readonly string _hint;
     private bool _hover;
     private bool _selected;
+
     public bool Selected
     {
         get => _selected;
         set { if (_selected != value) { _selected = value; Invalidate(); } }
     }
 
-    public NavButton(string title, string hint)
+    public TopNavButton(string title)
     {
         _title = title;
-        _hint = hint;
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
-                 ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        FlatStyle = FlatStyle.Flat;
-        FlatAppearance.BorderSize = 0;
-        BackColor = Color.FromArgb(16, 20, 30);
+                 ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+        BackColor = Color.FromArgb(10, 14, 22);
         TabStop = false;
         Cursor = Cursors.Hand;
         MouseEnter += (_, _) => { _hover = true; Invalidate(); };
@@ -1332,32 +1509,38 @@ internal sealed class NavButton : Button
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(BackColor);
-        var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using (var path = Theme.RoundRect(rect, 12f))
+        // 顶栏是横向渐变：按按钮中心位置取近似底色，避免出现一块块平色矩形
+        float bgT = Parent is null ? 0f : (Left + Width / 2f) / Math.Max(1f, Parent.Width);
+        g.Clear(Theme.Blend(Color.FromArgb(10, 14, 22), Color.FromArgb(15, 20, 33), bgT));
+        var rect = new RectangleF(0.5f, 1.5f, Width - 1.5f, Height - 3f);
+        using (var path = Theme.RoundRect(rect, 11f))
         {
             if (Selected)
             {
-                using var brush = new LinearGradientBrush(rect, Color.FromArgb(64, 124, 92, 255), Color.FromArgb(26, 34, 211, 238), LinearGradientMode.Horizontal);
+                using var brush = new LinearGradientBrush(rect,
+                    Color.FromArgb(62, 124, 92, 255), Color.FromArgb(24, 34, 211, 238), LinearGradientMode.Horizontal);
                 g.FillPath(brush, path);
+                using var pen = new Pen(Color.FromArgb(94, 156, 138, 255), 1f);
+                g.DrawPath(pen, path);
             }
             else if (_hover)
             {
-                using var brush = new SolidBrush(Color.FromArgb(26, 36, 46, 66));
+                using var brush = new SolidBrush(Color.FromArgb(28, 38, 50, 72));
                 g.FillPath(brush, path);
             }
         }
+
+        using var f = new Font(Theme.UiFamily, 10f, FontStyle.Bold);
+        using var b = new SolidBrush(Selected ? Color.White : (_hover ? Theme.Text : Color.FromArgb(178, 192, 212)));
+        using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(_title, f, b, new RectangleF(0, 0, Width, Height - 3), sf);
+
         if (Selected)
         {
             using var bar = new SolidBrush(Theme.Accent2);
-            using var barPath = Theme.RoundRect(new RectangleF(0, 12, 3.5f, Height - 24), 2f);
+            using var barPath = Theme.RoundRect(new RectangleF(Width / 2f - 10f, Height - 5.5f, 20f, 2.5f), 1.4f);
             g.FillPath(bar, barPath);
         }
-        using (var f = new Font(Theme.UiFamily, 10.5f, FontStyle.Bold))
-        using (var b = new SolidBrush(Selected ? Color.White : (_hover ? Theme.Text : Color.FromArgb(190, 202, 220))))
-            g.DrawString(_title, f, b, 18, 7);
-        using (var b = new SolidBrush(Selected ? Color.FromArgb(180, 225, 245) : Color.FromArgb(105, 119, 140)))
-            g.DrawString(_hint, Theme.FontSmall, b, 19, 28);
     }
 }
 

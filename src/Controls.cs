@@ -131,15 +131,18 @@ internal sealed class StepRow : Control
         }
 
         float tx = 50f * sk;
+        bool compact = Height < 44;
+        float titleY = compact ? 0f : 5f * sk;
+        float detailY = compact ? 18f : 26f * sk;
         var titleColor = _state == StepState.Pending ? Color.FromArgb(176, 189, 208) : Theme.Text;
         using (var b = new SolidBrush(titleColor))
-            g.DrawString(_title, Theme.FontStep, b, tx, 5f * sk);
+            g.DrawString(_title, Theme.FontStep, b, tx, titleY);
 
         if (!string.IsNullOrEmpty(_detail))
         {
             using var b = new SolidBrush(_state == StepState.Error ? Color.FromArgb(255, 132, 124) : Theme.Muted);
             using var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-            var rect = new RectangleF(tx, 26f * sk, Math.Max(10, Width - tx - 8), 20f * sk);
+            var rect = new RectangleF(tx, detailY, Math.Max(10, Width - tx - 8), compact ? Height - detailY - 1 : 20f * sk);
             g.DrawString(_detail, Theme.FontSmall, b, rect, sf);
         }
     }
@@ -503,6 +506,23 @@ internal sealed class FlatSelect : Control
         Invalidate();
     }
 
+    public void Clear()
+    {
+        _items.Clear();
+        _selectedIndex = -1;
+        Invalidate();
+    }
+
+    /// <summary>Replaces the whole list and selects the given index (none if out of range), raising one change event.</summary>
+    public void SetItems(IEnumerable<string> items, int selectedIndex)
+    {
+        _items.Clear();
+        _items.AddRange(items);
+        _selectedIndex = _items.Count == 0 ? -1 : Math.Clamp(selectedIndex, -1, _items.Count - 1);
+        Invalidate();
+        SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public FlatSelect()
     {
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
@@ -596,6 +616,11 @@ internal sealed class FlatSelect : Control
         _popup = popup;
         popup.FormClosed += (_, _) => { if (ReferenceEquals(_popup, popup)) _popup = null; };
         var p = PointToScreen(new Point(0, Height + 4));
+        var screen = Screen.FromControl(this).WorkingArea;
+        if (p.Y + popup.Height > screen.Bottom)
+            p.Y = Math.Max(screen.Top, PointToScreen(new Point(0, 0)).Y - popup.Height - 4);
+        if (p.X + popup.Width > screen.Right)
+            p.X = Math.Max(screen.Left, screen.Right - popup.Width - 4);
         popup.Location = p;
         popup.Show(FindForm());
         popup.Activate();
@@ -607,10 +632,13 @@ internal sealed class SelectPopup : Form
 {
     private const int ItemHeight = 32;
     private const int Pad = 4;
+    private const int MaxVisible = 10;
     private readonly IReadOnlyList<string> _items;
     private readonly int _selected;
     private readonly Action<int> _onPick;
     private int _hover = -1;
+    private int _scroll;
+    private readonly int _visibleCount;
 
     public SelectPopup(IReadOnlyList<string> items, int selected, int width, Action<int> onPick)
     {
@@ -624,15 +652,25 @@ internal sealed class SelectPopup : Form
         DoubleBuffered = true;
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        Width = Math.Max(180, width);
-        Height = items.Count * ItemHeight + Pad * 2;
+        Width = Math.Max(140, width);
+        _visibleCount = Math.Min(Math.Max(1, items.Count), MaxVisible);
+        Height = _visibleCount * ItemHeight + Pad * 2;
         KeyPreview = true;
+    }
+
+    private void EnsureVisible(int index)
+    {
+        if (index < 0) return;
+        if (index < _scroll) _scroll = index;
+        else if (index >= _scroll + _visibleCount) _scroll = index - _visibleCount + 1;
+        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _items.Count - _visibleCount));
     }
 
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
         _hover = _selected;
+        EnsureVisible(_hover);
         Invalidate();
         Activate();
     }
@@ -645,9 +683,11 @@ internal sealed class SelectPopup : Form
         using (var border = new Pen(Color.FromArgb(56, 68, 94), 1f))
             g.DrawRectangle(border, 0, 0, Width - 1, Height - 1);
 
-        for (int i = 0; i < _items.Count; i++)
+        for (int row = 0; row < _visibleCount; row++)
         {
-            var r = new Rectangle(Pad, Pad + i * ItemHeight, Width - Pad * 2, ItemHeight);
+            int i = _scroll + row;
+            if (i < 0 || i >= _items.Count) break;
+            var r = new Rectangle(Pad, Pad + row * ItemHeight, Width - Pad * 2, ItemHeight);
             if (i == _hover)
             {
                 using var path = Theme.RoundRect(new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), 7f);
@@ -659,14 +699,43 @@ internal sealed class SelectPopup : Form
             TextRenderer.DrawText(g, _items[i], font, new Rectangle(r.X + 10, r.Y, r.Width - 20, r.Height), color,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
         }
+
+        if (_items.Count > _visibleCount)
+        {
+            // 细滚动条，提示还有更多版本
+            float trackX = Width - 5.5f;
+            float trackY = Pad + 2f, trackH = Height - Pad * 2 - 4f;
+            using (var tb = new SolidBrush(Color.FromArgb(32, 40, 56)))
+                g.FillRectangle(tb, trackX, trackY, 2.5f, trackH);
+            float thumbH = Math.Max(18f, trackH * _visibleCount / _items.Count);
+            float thumbY = trackY + (trackH - thumbH) * (_scroll / (float)Math.Max(1, _items.Count - _visibleCount));
+            using var th = new SolidBrush(Color.FromArgb(120, 140, 170));
+            using var path = Theme.RoundRect(new RectangleF(trackX, thumbY, 2.5f, thumbH), 1.25f);
+            g.FillPath(th, path);
+        }
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        int idx = (e.Y - Pad) / ItemHeight;
+        int row = (e.Y - Pad) / ItemHeight;
+        int idx = (row >= 0 && row < _visibleCount) ? _scroll + row : -1;
         if (idx < 0 || idx >= _items.Count) idx = -1;
         if (idx != _hover) { _hover = idx; Invalidate(); }
         base.OnMouseMove(e);
+    }
+
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        if (_items.Count > _visibleCount)
+        {
+            int next = Math.Clamp(_scroll - Math.Sign(e.Delta), 0, _items.Count - _visibleCount);
+            if (next != _scroll)
+            {
+                _scroll = next;
+                Invalidate();
+            }
+        }
+        base.OnMouseWheel(e);
     }
 
     protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
@@ -675,7 +744,8 @@ internal sealed class SelectPopup : Form
     {
         if (e.Button == MouseButtons.Left)
         {
-            int idx = (e.Y - Pad) / ItemHeight;
+            int row = (e.Y - Pad) / ItemHeight;
+            int idx = (row >= 0 && row < _visibleCount) ? _scroll + row : -1;
             if (idx >= 0 && idx < _items.Count)
             {
                 _onPick(idx);
@@ -699,8 +769,10 @@ internal sealed class SelectPopup : Form
             Close();
             return;
         }
-        if (e.KeyCode == Keys.Down) { _hover = Math.Min(_items.Count - 1, _hover + 1); Invalidate(); e.Handled = true; }
-        else if (e.KeyCode == Keys.Up) { _hover = Math.Max(0, _hover - 1); Invalidate(); e.Handled = true; }
+        if (e.KeyCode == Keys.Down) { _hover = Math.Min(_items.Count - 1, _hover + 1); EnsureVisible(_hover); Invalidate(); e.Handled = true; }
+        else if (e.KeyCode == Keys.Up) { _hover = Math.Max(0, _hover - 1); EnsureVisible(_hover); Invalidate(); e.Handled = true; }
+        else if (e.KeyCode == Keys.PageDown) { _hover = Math.Min(_items.Count - 1, _hover + _visibleCount); EnsureVisible(_hover); Invalidate(); e.Handled = true; }
+        else if (e.KeyCode == Keys.PageUp) { _hover = Math.Max(0, _hover - _visibleCount); EnsureVisible(_hover); Invalidate(); e.Handled = true; }
         base.OnKeyDown(e);
     }
 
@@ -736,4 +808,78 @@ internal sealed class DarkMenuColors : ProfessionalColorTable
     public override Color MenuItemSelectedGradientEnd => Color.FromArgb(60, 124, 92, 255);
     public override Color CheckBackground => Color.FromArgb(124, 92, 255);
     public override Color CheckSelectedBackground => Color.FromArgb(143, 112, 255);
+}
+
+
+/// <summary>Small pill tab used inside a page (e.g. 下载安装 的子页面切换)。</summary>
+internal sealed class SubTabButton : Control
+{
+    private readonly string _title;
+    private bool _hover;
+    private bool _selected;
+
+    public bool Selected
+    {
+        get => _selected;
+        set { if (_selected != value) { _selected = value; Invalidate(); } }
+    }
+
+    public SubTabButton(string title)
+    {
+        _title = title;
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
+                 ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        BackColor = Theme.Bg;
+        TabStop = false;
+        Cursor = Cursors.Hand;
+        MouseEnter += (_, _) => { _hover = true; Invalidate(); };
+        MouseLeave += (_, _) => { _hover = false; Invalidate(); };
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Theme.Bg);
+        var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        using (var path = Theme.RoundRect(rect, 10f))
+        {
+            if (Selected)
+            {
+                using var brush = new LinearGradientBrush(rect,
+                    Color.FromArgb(78, 124, 92, 255), Color.FromArgb(34, 34, 211, 238), LinearGradientMode.Horizontal);
+                g.FillPath(brush, path);
+                using var pen = new Pen(Color.FromArgb(118, 156, 138, 255), 1f);
+                g.DrawPath(pen, path);
+            }
+            else if (_hover)
+            {
+                using var brush = new SolidBrush(Color.FromArgb(30, 36, 49));
+                g.FillPath(brush, path);
+                using var pen = new Pen(Color.FromArgb(58, 72, 98), 1f);
+                g.DrawPath(pen, path);
+            }
+            else
+            {
+                using var brush = new SolidBrush(Color.FromArgb(19, 25, 36));
+                g.FillPath(brush, path);
+                using var pen = new Pen(Color.FromArgb(43, 52, 69), 1f);
+                g.DrawPath(pen, path);
+            }
+        }
+        using var f = new Font(Theme.UiFamily, 9f, Selected ? FontStyle.Bold : FontStyle.Regular);
+        using var b = new SolidBrush(Selected ? Color.White : (_hover ? Theme.Text : Color.FromArgb(178, 192, 212)));
+        using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        g.DrawString(_title, f, b, new RectangleF(4, -1, Width - 8, Height), sf);
+    }
+}
+
+/// <summary>ListBox with double buffering to stop owner-drawn rows from flickering while scrolling.</summary>
+internal sealed class DoubleBufferedListBox : ListBox
+{
+    public DoubleBufferedListBox()
+    {
+        DoubleBuffered = true;
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+    }
 }

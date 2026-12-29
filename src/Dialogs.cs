@@ -235,6 +235,24 @@ internal sealed class YggdrasilLoginDialog : Form
         Controls.Add(MakeTextBox(_txtPassword, 24, 242, 492));
         _txtPassword.UseSystemPasswordChar = true;
 
+        var chkShowPassword = new CheckBox
+        {
+            Text = "显示密码",
+            Font = Theme.FontSmall,
+            ForeColor = Color.FromArgb(110, 124, 146),
+            BackColor = Theme.Bg,
+            FlatStyle = FlatStyle.Flat,
+            AutoSize = true,
+            Location = new Point(408, 218),
+            Cursor = Cursors.Hand,
+        };
+        chkShowPassword.FlatAppearance.BorderSize = 0;
+        chkShowPassword.CheckedChanged += (_, _) =>
+        {
+            _txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
+        };
+        Controls.Add(chkShowPassword);
+
         var hint = new Label
         {
             Text = "提示：第一次使用请先在 skin 站注册并创建角色。启动器会下载角色的皮肤 / 披风，\n并用角色 UUID 启动游戏；密码不会被写入配置文件。",
@@ -287,9 +305,12 @@ internal sealed class YggdrasilLoginDialog : Form
         }
         catch (Exception ex)
         {
+            string message = ex.Message;
+            if (message.Contains("账号或密码错误", StringComparison.Ordinal))
+                message += "\n\n请确认：账号填的是 LittleSkin 注册邮箱，密码是 LittleSkin 密码；\n如果平时用 Passkey 或第三方登录，请先在 LittleSkin 网页设置 / 重置密码后再试。";
             _lblStatus.ForeColor = Theme.Danger;
-            _lblStatus.Text = ex.Message.Length > 80 ? ex.Message[..80] + "…" : ex.Message;
-            MessageBox.Show(this, ex.Message, "登录失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _lblStatus.Text = message.Length > 80 ? message[..80] + "…" : message;
+            MessageBox.Show(this, message, "登录失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally
         {

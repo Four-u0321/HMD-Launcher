@@ -1,12 +1,12 @@
 # HMD Launcher
 
 > **HMD Launcher** 是一个面向 [Horizon](https://github.com/horizon-rust/horizon)（Minecraft Java 26.4.1 原生 Rust 客户端）的第三方开源图形启动器。  
-> 它在不修改 Horizon 源码的前提下，为官方客户端补齐了 **正版登录入口（调用 Horizon 官方启动器，保留 Microsoft 正版验证）、离线登录、LittleSkin / Yggdrasil 第三方登录、皮肤与 UUID、国内镜像下载、游戏内存上限** 等实用功能。
+> 它在不修改 Horizon 源码的前提下，为官方客户端补齐了 **正版登录入口（调用 Horizon 官方启动器，保留 Microsoft 正版验证）、离线登录、LittleSkin / Yggdrasil 第三方登录、皮肤与 UUID、皮肤 3D 预览、国内镜像下载、游戏内存上限** 等实用功能。
 
 - 作者：**否儿哟**
 - B站主页：<https://space.bilibili.com/585915065/>
 - 粉丝群：**1070539712**
-- 当前版本：**v1.0.0**（首个正式版本，Windows 7 兼容）
+- 当前版本：**v1.1.0**（顶部导航与 3D 皮肤预览、hmod 搜索下载、往期版本下载，Windows 7 兼容）
 - 许可证：MIT（HMD 自身代码；第三方声明见 [NOTICE](NOTICE)）
 - 性质：**非官方粉丝作品**，与 Horizon 官方、Mojang Studios、Microsoft 均无关联
 
@@ -61,6 +61,10 @@ HMD 只导出、保存与自身有关的配置（`%APPDATA%\HMDLauncher`），�
 - **默认国内镜像优先**，且可一键「测试下载延迟」：逐个请求 `sdk.json` 测首字节延迟与均速，自动把最快的可用国内镜像设为当前首选；
 - 「设置」页和「下载安装」页的国内镜像开关、线路选择实时同步并持久化；关闭开关时改为官方直连优先（失败自动回退镜像）；
 - 下载安装完成后会提示打开 Official Launcher 完成资源准备（`.local\horizon-client\<MC版本>`），因为 Minecraft 原版资源需要正版账户在官方启动器内准备。
+- 「下载安装」页顶部提供三个子页面：
+  - **一键安装**：上面的默认安装流程（Horizon 启动器 0.2.139 + 当前 Nightly 游戏本体）；
+  - **hmod 搜索下载**：读取 Horizon 官方 hmod 注册表（600+ 个内容 Mod / 原生 Mod），支持按名称、ID、简介、作者搜索，按下载量 / 名称 / 最近更新排序，可勾选「仅兼容 26.4.1」过滤不兼容版本；选中后可选择任意版本，下载自动优先走国内镜像并校验 SHA-256，完成后写入 `<游戏目录>\horizon-mods\<id>.hmod`（原生 Mod 为 `<游戏目录>\horizon-native-mods\<id>.hmod`）并在 `horizon-mods.txt` 中自动写入 `mod.<id>:true` 启用；目录索引与往期列表缓存 6 小时；
+  - **往期版本下载**：通过国内镜像读取 GitHub Releases，列出 **Horizon 启动器 0.2.0 至今** 以及 **Nightly / 早期 0.2.x 游戏本体** 的 Windows x64 版本，可按类型（启动器 / 游戏）和版本号筛选；选择保存目录后下载对应 zip（默认 `<安装目录>\past-versions`），同样优先国内镜像并校验 SHA-256。
 
 ### 5. 游戏内存分配上限
 - 「设置」→「游戏内存分配」可开启内存上限，范围 **1024–32768 MB**（1–32 GB），默认 **不限制**；
@@ -68,11 +72,19 @@ HMD 只导出、保存与自身有关的配置（`%APPDATA%\HMDLauncher`），�
 - 只对通过 HMD 启动的游戏进程生效；如果设置失败会写入运行日志但不会阻止游戏启动；
 - 数值过小可能导致加载世界失败或游戏崩溃，建议根据物理内存与游戏版本酌情设置（低配设备可从 4096–8192 MB 试起）。
 
-### 6. 其它
+### 6. 皮肤 3D 预览与全新界面
+- 左侧新增 **3D 皮肤预览**：纯 GDI+ 实时渲染 Minecraft 角色模型（头、身体、四肢与第二层外套/帽子/袖口/裤脚），无需显卡加速，低配电脑也能流畅显示；
+- 自动读取当前账户的皮肤：LittleSkin 账户使用从皮肤站下载的真实皮肤，离线账户使用添加时选择的本地 PNG，未设置皮肤时显示默认像素皮肤；
+- 自动识别 64×64 新格式与 64×32 旧格式，支持 Classic 4px 宽手臂与 Slim 3px 细手臂；旧版 64×32 皮肤会按原版规则镜像左臂与左腿；
+- 交互：默认缓慢自动旋转；**按住左键拖动可 360° 旋转（拖动时暂停自动旋转，方便细看），滚轮缩放，方向键微调，双击复位并恢复自动旋转**；
+- 整体界面改为 **顶部导航栏**（首页 / 账户 / 下载安装 / 设置）；下方左侧固定显示登录方式与 3D 皮肤预览，右侧为当前页面内容，**启动按钮固定在右下角启动坞**，在任何页面都能直接启动游戏；
+- 顶部导航栏右侧保留作者 B 站主页超链接与粉丝群信息。
+
+### 7. 其它
 - 「首页」自动检测 Horizon 游戏目录、版本目录与已准备资源（`.local\horizon-client\<版本>\asset-index.json`），显示当前账户头像/名称/类型/UUID；
 - 支持快速填写服务器地址（`--server`），一键启动/结束游戏，运行日志实时显示游戏输出；
 - 「设置」可修改游戏目录、自动检测目录、打开配置目录；
-- 现代深色界面，侧边栏带作者 B 站主页超链接与粉丝群信息。
+- 现代深色界面，顶部导航栏带作者 B 站主页超链接与粉丝群信息。
 
 ---
 
@@ -97,10 +109,11 @@ HMD 只导出、保存与自身有关的配置（`%APPDATA%\HMDLauncher`），�
 
 ### 快速上手
 1. 运行 `HMD Launcher.exe`；
-2. 打开「账户」页：
+2. 在左侧「登录方式」卡片登录（或点「管理账户 / 切换当前账户」在「账户」页管理）：
    - 正版：点击「正版登录（官方启动器）」→ 在弹窗点「是」打开官方启动器完成 Microsoft 登录（或之后点「打开官方启动器登录…」）→ 回到 HMD 保持选择「Microsoft 正版账户」；
    - 离线玩：点击「离线登录」，输入名称（可加皮肤 PNG、选 Slim）→「添加离线账户」；
    - LittleSkin：点击「第三方登录」，确认认证服务器地址，输入皮肤站账号密码 →「登录并获取皮肤」；
+   - 登录成功后左侧「3D 皮肤预览」会显示当前角色皮肤，可拖动旋转、滚轮缩放；
 3. 打开「设置」页：
    - 保持「优先使用国内镜像下载」开启；可点「测试下载延迟」自动选最快镜像；
    - 需要限制内存时打开开关并拖动滑块；
@@ -139,7 +152,7 @@ dotnet publish .\HMD-Launcher.csproj `
 
 GitHub Actions 工作流 `.github/workflows/build.yml` 会在：
 - 手动触发（Actions → Build HMD Launcher → Run workflow）时构建并上传 artifact；
-- 推送 `v*` 标签（如 `v1.0.0`）时自动构建并创建/更新对应 Release，附上 `HMD-Launcher-<版本号>-win-x64.exe`（例如 `HMD-Launcher-v1.0.0-win-x64.exe`）。
+- 推送 `v*` 标签（如 `v1.1.0`）时自动构建并创建/更新对应 Release，附上 `HMD-Launcher-<版本号>-win-x64.exe`（例如 `HMD-Launcher-v1.1.0-win-x64.exe`）。
 
 ### 源码结构
 ```
@@ -147,8 +160,12 @@ HMD-Launcher/
 ├─ HMD-Launcher.csproj        # .NET 6（net6.0-windows）WinForms 项目，兼容 Windows 7 SP1（win-x64 单文件发布）
 ├─ Program.cs                 # 入口
 ├─ src/
-│  ├─ MainForm.cs             # 主窗口、侧边栏、首页/账户/设置/启动逻辑
-│  ├─ MainForm.Download.cs    # 下载安装页与镜像测速页面
+│  ├─ MainForm.cs             # 主窗口、顶部导航、左侧登录与 3D 预览卡、首页/账户/设置/启动逻辑
+│  ├─ MainForm.Download.cs    # 下载安装页（一键安装 + 子页签）与镜像测速页面
+│  ├─ MainForm.DownloadExtras.cs # hmod 搜索下载、往期版本下载子页面
+│  ├─ ModCatalog.cs           # Horizon 官方 hmod 注册表读取、索引校验与缓存
+│  ├─ HorizonReleases.cs      # 往期版本 GitHub Releases 列表获取与缓存
+│  ├─ SkinPreview.cs          # GDI+ 正交投影 3D 皮肤渲染控件（64×64 / 64×32、Classic / Slim）
 │  ├─ Config.cs               # 设置、账户模型、本地存储、离线 UUID
 │  ├─ YggdrasilClient.cs      # LittleSkin / Yggdrasil 登录、刷新、皮肤下载
 │  ├─ LittleSkinBridge.cs     # 本地 127.0.0.1 认证桥（discovery/join/profile/公钥）
@@ -191,6 +208,8 @@ HMD-Launcher/
 - **内存上限**：是提交内存硬上限，设置过低会导致崩溃；关闭开关即完全不限制。只约束通过 HMD 启动的进程（正版模式覆盖官方启动器 CLI 及其游戏子进程），不影响直接打开官方启动器启动的游戏。
 - **官方启动器路径**：如果官方启动器不在常见路径，HMD 会提示未找到；请先手动运行一次官方启动器或将其放到 `F:\Horizon Launcher\` 等常见位置。
 - **下载安装**：安装后的首次资源准备仍需官方启动器（正版 Minecraft 资源）；如果已有官方数据目录，HMD 在切换数据位置前会弹窗确认。
+- **hmod 下载**：Mod 目录索引来自 Horizon 官方 `dl.playhorizon.dev`（约 7 MB，首次打开约 10–20 秒，之后 6 小时内读缓存）；hmod 文件下载走与主安装相同的国内镜像。下载并安装到游戏目录前请先退出游戏；原生 Mod 放入 `horizon-native-mods` 后，首次用官方启动器启动时仍需按官方提示在本地构建（需要 Rust 工具链）；内容 Mod 下次启动游戏生效。
+- **往期版本下载**：只把所选历史版本保存为 zip 到指定目录，不会自动覆盖当前已安装的启动器或游戏；需要时请自行解压或替换。GitHub Releases API 同样优先通过国内镜像请求，首次获取约 5–10 秒，之后缓存 6 小时。
 - **LittleSkin 兼容性**：只实现了 Yggdrasil 常用接口（authenticate / refresh / profile / session join / name lookup），未实现全部扩展接口（如令牌吊销、改名等）；如皮肤站调整接口可能需要更新。
 - **杀毒误报**：单文件自包含 exe 体积约 64 MB，使用 `IncludeNativeLibrariesForSelfExtract`，首次启动会解压到临时目录；个别杀毒软件可能误报，请添加信任或自行从源码构建。
 - **Windows 7 限制**：启动器可运行于 Windows 7 SP1 x64，但 Horizon 官方游戏客户端较新，官方未承诺支持 Windows 7；游戏本体是否可运行不由 HMD 决定。另 .NET 6 已停止支持，Win7 用户请做好离线备份。

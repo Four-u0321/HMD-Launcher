@@ -16,7 +16,7 @@ git config user.name "你的名字或否儿哟"
 git config user.email "你的 GitHub 邮箱"
 git add .
 git status          # 确认没有把 .exe、bin/、obj/、accounts.json 加进去
-git commit -m "feat: HMD Launcher v1.0.0（首个正式版本，支持正版登录入口）"
+git commit -m "feat: HMD Launcher v1.1.0（新界面、3D 皮肤预览、hmod 搜索与往期版本下载）"
 ```
 
 > `.gitignore` 已忽略 `bin/`、`obj/`、`publish/`、`*.exe`、`*.zip` 等构建产物；源码仓库只提交代码与文档，exe 通过 GitHub Release 提供下载。
@@ -57,24 +57,24 @@ git push -u origin main
 
 ---
 
-## 3. 发布 v1.0.0 Release
+## 3. 发布 v1.1.0 Release
 
 ### 方式 A：手动发布（最简单）
 
 1. 打标签并推送：
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 2. 打开 GitHub 仓库 → 右侧 **Releases** → **Draft a new release**；
-3. **Choose a tag** 选 `v1.0.0`（或新建标签）；
-4. **Release title** 填：`HMD Launcher v1.0.0（正版登录入口 + Win7 兼容）`；
+3. **Choose a tag** 选 `v1.1.0`（或新建标签）；
+4. **Release title** 填：`HMD Launcher v1.1.0（新界面 + 3D 皮肤预览 + hmod / 往期版本下载）`；
 5. 正文可以写：
 
 ```markdown
-## HMD Launcher v1.0.0（正版登录入口 + Win7 兼容）
+## HMD Launcher v1.1.0（新界面 + 3D 皮肤预览 + hmod / 往期版本下载）
 
 面向 Horizon（Minecraft Java 26.4.1 原生 Rust 客户端）的第三方启动器外壳，首个正式版本即包含「正版登录（官方启动器）」入口，以及离线登录、LittleSkin 登录、国内镜像与内存上限。
 
@@ -84,12 +84,13 @@ git push origin v1.0.0
 - 正版模式下内存上限同样覆盖官方启动器 CLI 与其游戏子进程；结束游戏会清理整个进程树
 - 离线登录：标准离线 UUID + 本地 PNG 皮肤 / Slim 模型 / 披风
 - LittleSkin / Yggdrasil 第三方登录：真实角色 UUID、皮肤与在线服会话验证转发
-- 下载安装：官方启动器与 Nightly 游戏本体，SHA-256 校验，国内镜像自动测速选择
+- 下载安装：官方启动器与 Nightly 游戏本体，SHA-256 校验，国内镜像自动测速选择；同一页面还提供 **hmod 搜索下载**（Horizon 官方目录、版本选择、国内镜像、下载后自动安装并启用）与 **往期版本下载**（Horizon 启动器 / 游戏历史版本，国内镜像）
+- 界面与预览：顶部导航栏、左侧登录方式与 3D 皮肤预览、右下角固定启动按钮
 - 内存上限：Windows Job Object 限制游戏进程提交内存（1024–32768 MB，可关闭）
 - **Windows 7 兼容**：.NET 6 单文件自包含 exe，无需安装 .NET
 
 ### 下载
-- `HMD-Launcher-v1.0.0-win-x64.exe`（HMD Launcher 主程序，Windows 7 SP1 x64 / Windows 8.1 x64 / Windows 10 / 11 x64，自包含，无需安装 .NET）
+- `HMD-Launcher-v1.1.0-win-x64.exe`（HMD Launcher 主程序，Windows 7 SP1 x64 / Windows 8.1 x64 / Windows 10 / 11 x64，自包含，无需安装 .NET）
 
 ### 使用说明
 - 正版模式：先在官方 Horizon 启动器完成 Microsoft 登录；HMD 账户页添加「Microsoft 正版账户」，回到首页点「启动正版游戏」
@@ -106,7 +107,7 @@ git push origin v1.0.0
 - 密码不保存；LittleSkin 令牌保存在本机 `%APPDATA%\HMDLauncher\accounts.json`，请勿分享
 ```
 
-6. 把构建好的 `HMD Launcher.exe` 重命名为 `HMD-Launcher-v1.0.0-win-x64.exe`（GitHub Release 附件名使用 ASCII 字符）后拖到附件区域（Assets）；
+6. 把构建好的 `HMD Launcher.exe` 重命名为 `HMD-Launcher-v1.1.0-win-x64.exe`（GitHub Release 附件名使用 ASCII 字符）后拖到附件区域（Assets）；
 7. 点击 **Publish release**。
 
 ### 方式 B：让 GitHub Actions 自动构建并附加到 Release
@@ -114,8 +115,8 @@ git push origin v1.0.0
 仓库已包含 `.github/workflows/build.yml`，逻辑是：推送 `v*` 标签时，自动在 `windows-latest` 上编译，并把 `HMD-Launcher-<标签名>-win-x64.exe` 上传到对应的 GitHub Release。
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 推送标签后打开仓库 **Actions** 页查看 `Build HMD Launcher` 运行结果；成功后到 **Releases** 页即可看到自动创建的版本和附件。  
@@ -140,10 +141,10 @@ git push origin v1.0.0
 
 ```powershell
 git add .
-git commit -m "feat: v1.0.0 更新内容"
+git commit -m "feat: v1.1.0 更新内容"
 git push origin main
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 再到 Releases 查看自动生成的版本（或手动补写更新说明）。
