@@ -24,10 +24,35 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "download source archive failed: $LASTEXITCODE" }
           tar -xzf $archive -C . --strip-components=1
 
+      - name: Apply release source overlay
+        shell: pwsh
+        run: |
+          if (Test-Path -LiteralPath "release-source-url.txt") {
+            $url = (Get-Content -Raw -LiteralPath "release-source-url.txt").Trim()
+            if ($url -match '^https?://') {
+              $overlay = Join-Path $env:RUNNER_TEMP "release-overlay.tar.gz"
+              curl.exe -fsSL --retry 3 --max-time 300 -o $overlay $url
+              if ($LASTEXITCODE -ne 0) { throw "overlay download failed: $LASTEXITCODE" }
+              tar -xzf $overlay -C .
+            }
+          }
+
       - name: Setup .NET 6 (last .NET supporting Windows 7)
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "6.0.x"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate application icons
+        shell: pwsh
+        run: |
+          cd cross-platform
+          npm install --no-audit --no-fund
+          node scripts/gen-icons.js windows
 
       - name: Read project version
         id: version
@@ -48,26 +73,109 @@ jobs:
             -p:EnableCompressionInSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:DebugType=none `
+            -p:DebugSymbols=false `
             -o publish
           $assetName = "HMD-Launcher-v${{ steps.version.outputs.version }}-win-x64.exe"
           Copy-Item -LiteralPath .\publish\HMDLauncher.exe -Destination ".\$assetName" -Force
 
-      - name: Upload build artifact
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: HMD-Launcher-win-x64
           path: HMD-Launcher-*.exe
 
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Download source archive
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 --max-time 180 -o "$RUNNER_TEMP/source.tar.gz" "https://codeload.github.com/${{ github.repository }}/tar.gz/$GITHUB_SHA"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" -C . --strip-components=1
+
+      - name: Apply release source overlay
+        shell: bash
+        run: |
+          if [ -s release-source-url.txt ]; then
+            url=$(tr -d '\r\n' < release-source-url.txt)
+            case "$url" in
+              http*) curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/release-overlay.tar.gz" "$url"; tar -xzf "$RUNNER_TEMP/release-overlay.tar.gz" -C . ;;
+            esac
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build macOS packages
+        shell: bash
+        run: |
+          cd cross-platform
+          npm install --no-audit --no-fund
+          node scripts/gen-icons.js mac
+          node scripts/build-web.js --electron
+          node scripts/build-mac.js all
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HMD-Launcher-macos
+          path: cross-platform/dist/HMD-Launcher-*.zip
+
+  publish-release:
+    needs:
+      - build-windows-x64
+      - build-macos
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 --max-time 180 -o "$RUNNER_TEMP/source.tar.gz" "https://codeload.github.com/${{ github.repository }}/tar.gz/$GITHUB_SHA"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" -C . --strip-components=1
+
+      - name: Apply release source overlay
+        shell: bash
+        run: |
+          if [ -s release-source-url.txt ]; then
+            url=$(tr -d '\r\n' < release-source-url.txt)
+            case "$url" in
+              http*) curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/release-overlay.tar.gz" "$url"; tar -xzf "$RUNNER_TEMP/release-overlay.tar.gz" -C . ;;
+            esac
+          fi
+
+      - name: Read project version
+        id: version
+        shell: bash
+        run: |
+          version=$(grep -oPm1 '(?<=<Version>)[^<]+' HMD-Launcher.csproj)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Check whether release is needed
         id: release
-        shell: pwsh
+        shell: bash
         run: |
-          $tag = "v${{ steps.version.outputs.version }}"
-          $exists = $false
-          git ls-remote --exit-code --tags "https://github.com/${{ github.repository }}.git" "refs/tags/$tag" *> $null
-          if ($LASTEXITCODE -eq 0) { $exists = $true }
-          $shouldRelease = ($env:GITHUB_REF_TYPE -eq 'tag') -or (-not $exists)
-          "should_release=$($shouldRelease.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          tag="v${{ steps.version.outputs.version }}"
+          exists=false
+          if git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$tag" >/dev/null 2>&1; then
+            exists=true
+          fi
+          if [ "${{ github.ref_type }}" = "tag" ] || [ "$exists" = "false" ]; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: List release assets
+        shell: bash
+        run: ls -lh artifacts
 
       - name: Publish to GitHub Release
         if: steps.release.outputs.should_release == 'true'
@@ -77,4 +185,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: HMD Launcher v${{ steps.version.outputs.version }}
           body_path: docs/release-notes-v${{ steps.version.outputs.version }}.md
-          files: HMD-Launcher-v${{ steps.version.outputs.version }}-win-x64.exe
+          files: |
+            artifacts/HMD-Launcher-v${{ steps.version.outputs.version }}-win-x64.exe
+            artifacts/HMD-Launcher-${{ steps.version.outputs.version }}-macOS-arm64.zip
+            artifacts/HMD-Launcher-${{ steps.version.outputs.version }}-macOS-x64.zip
