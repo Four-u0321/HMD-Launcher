@@ -1,6 +1,6 @@
 'use strict';
 /**
- * HMD Launcher v1.2.0 — macOS (Electron) main process.
+ * HMD Launcher v1.2.1 — macOS (Electron) main process.
  */
 const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
 const path = require('path');

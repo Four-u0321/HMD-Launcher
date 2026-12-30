@@ -278,6 +278,11 @@
   function validOfflineName(name) {
     return /^[A-Za-z0-9_]{1,16}$/.test(String(name || "").trim());
   }
+  function normalizeUuid(uuid) {
+    const hex = String(uuid || "").replace(/[^0-9a-fA-F]/g, "").toLowerCase();
+    if (hex.length !== 32) return String(uuid || "").toLowerCase();
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
   var SHA_K = [
     1116352408,
     1899447441,
@@ -561,13 +566,13 @@
         return {
           platform: "android",
           arch: d.arch || "arm64",
-          version: "1.2.0",
+          version: "1.2.1",
           dataDir: "\u5E94\u7528\u79C1\u6709\u5B58\u50A8 / \u516C\u5171\u4E0B\u8F7D\u76EE\u5F55",
           device: d.model || "Android",
           sdk: d.sdk || 0
         };
       }
-      return { platform: "web", arch: "x64", version: "1.2.0", dataDir: "\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\uFF08\u9884\u89C8\u6A21\u5F0F\uFF09", device: navigator.userAgent || "\u6D4F\u89C8\u5668" };
+      return { platform: "web", arch: "x64", version: "1.2.1", dataDir: "\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\uFF08\u9884\u89C8\u6A21\u5F0F\uFF09", device: navigator.userAgent || "\u6D4F\u89C8\u5668" };
     },
     async httpText(method, url, headers = {}, body = null, timeoutMs = 3e4) {
       if (electron) {
@@ -26475,7 +26480,7 @@ void main() {
 
   // web/js/yggdrasil.js
   var DEFAULT_YGG_SERVER = "https://littleskin.cn/api/yggdrasil";
-  var UA = "HMDLauncher/1.2.0 (HMD Launcher)";
+  var UA = "HMDLauncher/1.2.1 (HMD Launcher)";
   function normalizeServer(raw) {
     let s = String(raw || "").trim().replace(/\/+$/, "");
     if (!s) return DEFAULT_YGG_SERVER;
@@ -26685,6 +26690,119 @@ void main() {
     let next = await fetchProfileTextures(account);
     if (next.skinDataUrl) next.avatarDataUrl = await makeAvatarDataUrl(next.skinDataUrl);
     return next;
+  }
+
+  // web/js/mojang.js
+  var UA2 = "HMDLauncher/1.2.1 (HMD Launcher)";
+  var NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
+  function parseJson2(text) {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+  async function getJson(url, what) {
+    const r = await native.httpText("GET", url, { "Accept": "application/json", "User-Agent": UA2 }, null, 25e3);
+    if (r.status === 404 || r.status === 204) {
+      const err = new Error("\u627E\u4E0D\u5230\u8BE5\u6B63\u7248\u8D26\u53F7\uFF0C\u8BF7\u786E\u8BA4 Minecraft Java \u7248\u6E38\u620F\u540D / UUID \u662F\u5426\u6B63\u786E");
+      err.notFound = true;
+      throw err;
+    }
+    if (r.status === 429) throw new Error("Mojang \u63A5\u53E3\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u7B49\u7247\u523B\u540E\u518D\u8BD5");
+    if (!r.ok) throw new Error(`${what}\u5931\u8D25\uFF1A${r.error || "HTTP " + r.status}`);
+    const doc = parseJson2(r.text);
+    if (!doc) throw new Error(`${what}\u8FD4\u56DE\u4E86\u65E0\u6CD5\u89E3\u6790\u7684\u5185\u5BB9`);
+    return doc;
+  }
+  function hexUuid(input) {
+    const hex = String(input || "").replace(/[^0-9a-fA-F]/g, "").toLowerCase();
+    return hex.length === 32 ? hex : "";
+  }
+  async function fetchOfficialProfile(inputRaw) {
+    const input = String(inputRaw || "").trim();
+    if (!input) throw new Error("\u8BF7\u8F93\u5165\u6B63\u7248\u8D26\u53F7 ID\uFF08Minecraft Java \u7248\u6E38\u620F\u540D\u6216 UUID\uFF09");
+    let uuid = "";
+    let name = "";
+    const directHex = hexUuid(input);
+    const looksDashed = input.length === 36 && (input.match(/-/g) || []).length === 4;
+    if (directHex && (input.length === 32 || looksDashed)) {
+      uuid = directHex;
+    } else {
+      if (!NAME_RE.test(input)) {
+        throw new Error("\u6B63\u7248\u8D26\u53F7 ID \u4E0D\u5408\u6CD5\uFF1A\u8BF7\u8F93\u5165 1\u201316 \u4F4D Minecraft Java \u7248\u6E38\u620F\u540D\uFF08\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\uFF09\u6216 32 \u4F4D UUID");
+      }
+      const escaped = encodeURIComponent(input);
+      const endpoints = [
+        `https://api.mojang.com/users/profiles/minecraft/${escaped}`,
+        `https://api.minecraftservices.com/minecraft/profile/lookup/name/${escaped}`
+      ];
+      let lastError = null;
+      for (const url of endpoints) {
+        try {
+          const doc = await getJson(url, "\u67E5\u8BE2\u6B63\u7248\u8D26\u53F7");
+          const id = hexUuid(doc?.id);
+          if (!id) throw new Error("Mojang \u8FD4\u56DE\u7684\u8D26\u53F7 UUID \u65E0\u6548");
+          uuid = id;
+          name = typeof doc?.name === "string" ? doc.name : input;
+          break;
+        } catch (e) {
+          if (e?.notFound) throw new Error(`\u627E\u4E0D\u5230\u6B63\u7248\u8D26\u53F7 ID\u300C${input}\u300D\uFF0C\u8BF7\u786E\u8BA4\u662F Minecraft Java \u7248\u7684\u6E38\u620F\u540D\uFF08\u533A\u5206\u5927\u5C0F\u5199\uFF09`);
+          lastError = e;
+        }
+      }
+      if (!uuid) throw lastError || new Error("\u67E5\u8BE2\u6B63\u7248\u8D26\u53F7\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u540E\u91CD\u8BD5");
+    }
+    const profile = await getJson(`https://sessionserver.mojang.com/session/minecraft/profile/${uuid}`, "\u8BFB\u53D6\u6B63\u7248\u6863\u6848");
+    if (typeof profile?.name === "string" && profile.name) name = profile.name;
+    if (!name) name = "Microsoft \u6B63\u7248\u8D26\u6237";
+    let slim = false;
+    let skinUrl = "";
+    let capeUrl = "";
+    for (const p of Array.isArray(profile?.properties) ? profile.properties : []) {
+      if (p?.name !== "textures" || !p.value) continue;
+      try {
+        const t = JSON.parse(b64ToUtf8(p.value));
+        const textures = t?.textures || {};
+        if (textures.SKIN?.url) {
+          skinUrl = textures.SKIN.url;
+          slim = String(textures.SKIN.metadata?.model || "").toLowerCase() === "slim";
+        }
+        if (textures.CAPE?.url) capeUrl = textures.CAPE.url;
+      } catch {
+      }
+    }
+    let skinDataUrl = "";
+    let capeDataUrl = "";
+    if (skinUrl) {
+      const r = await native.httpBytes(skinUrl, 3e4);
+      if (r.ok && r.bytes?.length && r.bytes.length <= 4 * 1024 * 1024) {
+        const dataUrl = `data:image/png;base64,${bytesToB64(r.bytes)}`;
+        try {
+          if (await validateSkinDataUrl(dataUrl)) skinDataUrl = dataUrl;
+        } catch {
+        }
+      }
+    }
+    if (capeUrl) {
+      const r = await native.httpBytes(capeUrl, 3e4);
+      if (r.ok && r.bytes?.length && r.bytes.length <= 4 * 1024 * 1024) {
+        const dataUrl = `data:image/png;base64,${bytesToB64(r.bytes)}`;
+        try {
+          if (await validateCapeDataUrl(dataUrl)) capeDataUrl = dataUrl;
+        } catch {
+        }
+      }
+    }
+    const avatarDataUrl = skinDataUrl ? await makeAvatarDataUrl(skinDataUrl) : "";
+    return {
+      uuid: normalizeUuid(uuid),
+      name,
+      slim,
+      skinDataUrl,
+      capeDataUrl,
+      avatarDataUrl
+    };
   }
 
   // web/js/downloads.js
@@ -27073,7 +27191,7 @@ void main() {
       for (let page2 = 1; page2 <= 3; page2++) {
         onProgress?.(`\u6B63\u5728\u83B7\u53D6\u5F80\u671F\u7248\u672C\u5217\u8868\uFF08\u7B2C ${page2}/3 \u9875\uFF09\u2026`);
         const r = await fetchTextSmart(API_BASE + page2, {
-          headers: { "Accept": "application/vnd.github+json", "User-Agent": "HMDLauncher/1.2.0" },
+          headers: { "Accept": "application/vnd.github+json", "User-Agent": "HMDLauncher/1.2.1" },
           setting,
           forApi: true
         });
@@ -27274,11 +27392,11 @@ void main() {
       <div class="dl-card-head">
         <div class="dl-ico">${icon("android")}</div>
         <div class="grow">
-          <div class="dl-title">Android \u7248 HMD Launcher v1.2.0</div>
+          <div class="dl-title">Android \u7248 HMD Launcher v1.2.1</div>
           <div class="dl-desc">\u4F60\u6B63\u5728\u4F7F\u7528 Android \u7248\u3002\u5B83\u53EF\u4EE5\u7BA1\u7406\u79BB\u7EBF\u8D26\u6237\u4E0E LittleSkin / Yggdrasil \u8D26\u6237\u3001\u9884\u89C8 3D \u76AE\u80A4\u3001\u641C\u7D22\u5E76\u4E0B\u8F7D hmod\u3001\u6D4F\u89C8\u4E0E\u4E0B\u8F7D Horizon \u5F80\u671F\u7248\u672C\u3002</div>
         </div>
       </div>
-      <div class="dl-meta"><span class="chip accent">\u5F53\u524D\u8BBE\u5907</span><span class="chip">Android</span><span class="chip cyan">v1.2.0</span></div>
+      <div class="dl-meta"><span class="chip accent">\u5F53\u524D\u8BBE\u5907</span><span class="chip">Android</span><span class="chip cyan">v1.2.1</span></div>
       <div class="dl-actions">
         <button class="btn" data-dltab-jump="hmod">${icon("search")}\u53BB\u641C\u7D22 hmod</button>
         <button class="btn" data-dltab-jump="releases">${icon("layers")}\u6D4F\u89C8\u5F80\u671F\u7248\u672C</button>
@@ -27289,8 +27407,8 @@ void main() {
       <div class="dl-card-head">
         <div class="dl-ico">${icon("monitor")}</div>
         <div class="grow">
-          <div class="dl-title">HMD Launcher v1.2.0 \u684C\u9762\u7248</div>
-          <div class="dl-desc">Windows \u7248\u8BF7\u4F7F\u7528 HMD-Launcher-v1.2.0-win-x64.exe\uFF1BmacOS \u7248\u8BF7\u9009\u62E9 Intel \u6216 Apple Silicon \u5BF9\u5E94\u538B\u7F29\u5305\u3002\u5F53\u524D\u4E3A\u6D4F\u89C8\u5668\u9884\u89C8\u754C\u9762\u3002</div>
+          <div class="dl-title">HMD Launcher v1.2.1 \u684C\u9762\u7248</div>
+          <div class="dl-desc">Windows \u7248\u8BF7\u4F7F\u7528 HMD-Launcher-v1.2.1-win-x64.exe\uFF1BmacOS \u7248\u8BF7\u9009\u62E9 Intel \u6216 Apple Silicon \u5BF9\u5E94\u538B\u7F29\u5305\u3002\u5F53\u524D\u4E3A\u6D4F\u89C8\u5668\u9884\u89C8\u754C\u9762\u3002</div>
         </div>
       </div>
       <div class="dl-actions"><button class="btn" data-dltab-jump="releases">${icon("layers")}\u6D4F\u89C8 Horizon \u5F80\u671F\u7248\u672C</button></div>
@@ -27748,7 +27866,7 @@ void main() {
   }
 
   // web/js/main.js
-  var appInfo = { platform: PLATFORM, arch: "x64", version: "1.2.0", dataDir: "", device: "" };
+  var appInfo = { platform: PLATFORM, arch: "x64", version: "1.2.1", dataDir: "", device: "" };
   var skinViewer = null;
   var launching = false;
   var launchStatus = "";
@@ -27764,7 +27882,10 @@ void main() {
     yggUser: "",
     yggPass: "",
     yggError: "",
-    yggBusy: false
+    yggBusy: false,
+    officialId: "",
+    officialError: "",
+    officialBusy: false
   };
   function page() {
     const p = state.settings.page;
@@ -27819,7 +27940,7 @@ void main() {
   function updateTopbar() {
     $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === page()));
     const ver = $("#brandVer");
-    if (ver) ver.textContent = "v1.2.0";
+    if (ver) ver.textContent = "v1.2.1";
   }
   function setPage(p) {
     if (!["home", "accounts", "download", "settings"].includes(p)) p = "home";
@@ -27909,12 +28030,12 @@ void main() {
     if (envState.loading && !e) {
       return `<div class="env-box"><div class="ek">\u73AF\u5883\u68C0\u6D4B</div><div class="ev">\u6B63\u5728\u68C0\u6D4B\u2026</div></div>
       <div class="env-box"><div class="ek">\u5E73\u53F0</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.0</div></div>`;
+      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
     }
     if (!e) {
       return `<div class="env-box"><div class="ek">\u73AF\u5883\u68C0\u6D4B</div><div class="ev">\u5C1A\u672A\u68C0\u6D4B</div></div>
       <div class="env-box"><div class="ek">\u5E73\u53F0</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.0</div></div>`;
+      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
     }
     if (e.error) {
       return `<div class="env-box"><div class="ek">\u73AF\u5883\u68C0\u6D4B</div><div class="ev">\u68C0\u6D4B\u5931\u8D25\uFF1A${esc(e.error)}</div></div>`;
@@ -27931,7 +28052,7 @@ void main() {
     }
     return `<div class="env-box"><div class="ek">\u8FD0\u884C\u6A21\u5F0F</div><div class="ev">\u7F51\u9875\u9884\u89C8</div></div>
     <div class="env-box"><div class="ek">\u672C\u5730\u542F\u52A8</div><div class="ev">\u4EC5\u684C\u9762\u7AEF\u53EF\u7528</div></div>
-    <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.0</div></div>`;
+    <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
   }
   function envNoteHtml() {
     if (appInfo.platform === "macos") {
@@ -27968,7 +28089,8 @@ void main() {
     const platName = plat === "macos" ? "macOS \u684C\u9762\u7248" : plat === "android" ? "Android \u79FB\u52A8\u7248" : "\u7F51\u9875\u9884\u89C8\u6A21\u5F0F";
     const features = [
       ["sparkles", "3D \u76AE\u80A4\u9884\u89C8", "\u57FA\u4E8E Three.js \u7684\u5B9E\u65F6 3D \u9884\u89C8\uFF0C\u652F\u6301\u7ECF\u5178 / \u7EA4\u7EC6\u6A21\u578B\u300164\xD764 \u76AE\u80A4\u3001\u62AB\u98CE\u4E0E\u81EA\u52A8\u65CB\u8F6C\u3002"],
-      ["shield", "LittleSkin / Yggdrasil \u767B\u5F55", "\u652F\u6301 LittleSkin \u4E0E\u5176\u4ED6 Yggdrasil \u8BA4\u8BC1\u670D\u52A1\u5668\uFF0C\u81EA\u52A8\u8BFB\u53D6\u76AE\u80A4\u3001\u62AB\u98CE\u4E0E\u771F\u5B9E UUID\u3002"],
+      ["shield", "\u6B63\u7248\u8D26\u53F7 ID \u7ED1\u5B9A", "\u8F93\u5165 Minecraft Java \u7248\u6B63\u7248\u6E38\u620F\u540D\u6216 UUID\uFF0C\u4ECE Mojang \u516C\u5F00\u6863\u6848\u83B7\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE\u5E76\u5728 3D \u9884\u89C8\u4E2D\u751F\u6548\u3002"],
+      ["layers", "LittleSkin / Yggdrasil \u767B\u5F55", "\u652F\u6301 LittleSkin \u4E0E\u5176\u4ED6 Yggdrasil \u8BA4\u8BC1\u670D\u52A1\u5668\uFF0C\u81EA\u52A8\u8BFB\u53D6\u76AE\u80A4\u3001\u62AB\u98CE\u4E0E\u771F\u5B9E UUID\u3002"],
       ["zap", "\u56FD\u5185\u955C\u50CF\u52A0\u901F", "\u5185\u7F6E gh-proxy\u3001v4.gh-proxy \u7B49 5 \u6761\u7EBF\u8DEF\uFF0C\u4E00\u952E\u6D4B\u901F\u81EA\u52A8\u9009\u6700\u5FEB\uFF0C\u5E76\u6821\u9A8C\u5B98\u65B9 SHA-256\u3002"],
       ["cube", "hmod \u641C\u7D22\u4E0B\u8F7D", "\u8BFB\u53D6 Horizon \u5B98\u65B9 hmod \u6CE8\u518C\u8868\u5E76\u6821\u9A8C\u7D22\u5F15\uFF0C\u652F\u6301\u5173\u952E\u8BCD\u3001\u7C7B\u578B\u3001\u4F5C\u8005\u4E0E\u6807\u7B7E\u641C\u7D22\u3002"],
       ["layers", "\u5F80\u671F\u7248\u672C\u4E0B\u8F7D", "\u4ECE Horizon GitHub Releases \u8BFB\u53D6\u542F\u52A8\u5668\u4E0E\u6E38\u620F\u672C\u4F53\u5386\u53F2\u7248\u672C\uFF0C\u6309\u5E73\u53F0\u7B5B\u9009\u4E0B\u8F7D\u3002"],
@@ -27978,7 +28100,7 @@ void main() {
     <section class="card hero">
       <div class="hero-copy">
         <div class="hero-badges">
-          <span class="chip accent">v1.2.0 \u6B63\u5F0F\u7248</span>
+          <span class="chip accent">v1.2.1 \u6B63\u5F0F\u7248</span>
           <span class="chip cyan">Windows \xB7 macOS \xB7 Android</span>
           <span class="chip">\u7B2C\u4E09\u65B9\u5F00\u6E90 \xB7 \u975E\u5B98\u65B9\u4F5C\u54C1</span>
         </div>
@@ -27990,7 +28112,7 @@ void main() {
           <button class="btn btn-ghost" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon("external")}GitHub \u4ED3\u5E93</button>
         </div>
         <div class="hero-meta">
-          <div class="hero-stat"><strong>v1.2.0</strong><span>\u5F53\u524D\u7248\u672C</span></div>
+          <div class="hero-stat"><strong>v1.2.1</strong><span>\u5F53\u524D\u7248\u672C</span></div>
           <div class="hero-stat"><strong>3 \u7AEF</strong><span>Win \xB7 macOS \xB7 Android</span></div>
           <div class="hero-stat"><strong>5 \u6761</strong><span>\u56FD\u5185\u4E0B\u8F7D\u7EBF\u8DEF</span></div>
           <div class="hero-stat"><strong>3D</strong><span>\u5B9E\u65F6\u76AE\u80A4\u9884\u89C8</span></div>
@@ -27999,7 +28121,7 @@ void main() {
       <div class="hero-art">
         <div class="hero-orbit"></div>
         <div class="hero-window">
-          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.0 \xB7 ${esc(platName)}</span></div>
+          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.1 \xB7 ${esc(platName)}</span></div>
           <div class="hw-body">
             <div class="hw-left">
               <div class="hw-logo"><img src="icon.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:10px" /></div>
@@ -28023,13 +28145,12 @@ void main() {
 
     <div class="home-cols">
       <section class="card card-pad">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.0 \u66F4\u65B0\u5185\u5BB9</h3><span class="card-hint">\u6700\u65B0\u6B63\u5F0F\u7248</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.1 \u66F4\u65B0\u5185\u5BB9</h3><span class="card-hint">\u6700\u65B0\u6B63\u5F0F\u7248</span></div>
         <div class="update-list">
-          <div class="update-item"><span class="u-ico">1</span><div><strong>\u5168\u65B0 macOS \u7248</strong>\uFF1A\u57FA\u4E8E Electron\uFF0C\u652F\u6301 Intel \u4E0E Apple Silicon\uFF1B\u53EF\u4E00\u952E\u5B89\u88C5 Horizon \u5B98\u65B9\u542F\u52A8\u5668\uFF0C\u79BB\u7EBF / LittleSkin \u76F4\u63A5\u542F\u52A8\uFF0C\u6B63\u7248\u8D26\u6237\u8C03\u7528\u5B98\u65B9\u542F\u52A8\u5668\u3002</div></div>
-          <div class="update-item"><span class="u-ico">2</span><div><strong>\u65B0\u589E Android \u7248</strong>\uFF1A\u539F\u751F WebView \u5E94\u7528\uFF0C\u652F\u6301\u79BB\u7EBF / LittleSkin \u767B\u5F55\u30013D \u76AE\u80A4\u9884\u89C8\u3001hmod \u641C\u7D22\u4E0B\u8F7D\u3001\u5F80\u671F\u7248\u672C\u4E0B\u8F7D\u4E0E\u7CFB\u7EDF\u4E0B\u8F7D\u7BA1\u7406\u3002</div></div>
-          <div class="update-item"><span class="u-ico">3</span><div><strong>Windows \u7248\u53BB\u9664\u9876\u90E8\u9ED1\u8272\u7CFB\u7EDF\u7A97\u53E3</strong>\uFF1A\u6539\u4E3A\u65E0\u8FB9\u6846\u81EA\u5B9A\u4E49\u6807\u9898\u680F\uFF0C\u53EF\u62D6\u52A8\u3001\u6700\u5C0F\u5316\u4E0E\u5173\u95ED\uFF0C\u754C\u9762\u66F4\u7EDF\u4E00\u3002</div></div>
-          <div class="update-item"><span class="u-ico">4</span><div><strong>\u4E0B\u8F7D\u4E2D\u5FC3\u5347\u7EA7</strong>\uFF1AHorizon \u542F\u52A8\u5668 / \u6E38\u620F\u5305\u3001hmod \u641C\u7D22\u3001\u5F80\u671F\u7248\u672C\u4E09\u4E2A\u5206\u533A\u7EDF\u4E00\u652F\u6301\u56FD\u5185\u955C\u50CF\u4E0E\u6D4B\u901F\u3002</div></div>
-          <div class="update-item"><span class="u-ico">5</span><div><strong>\u8D26\u6237\u4E0E 3D \u9884\u89C8\u91CD\u6784</strong>\uFF1A\u9876\u90E8\u5BFC\u822A\u3001\u5DE6\u4FA7\u767B\u5F55\u65B9\u5F0F + 3D \u76AE\u80A4\u9884\u89C8\u3001\u53F3\u4FA7\u8D26\u6237\u4E0E\u76AE\u80A4\u7BA1\u7406\u3001\u53F3\u4E0B\u89D2\u56FA\u5B9A\u542F\u52A8\u6309\u94AE\u3002</div></div>
+          <div class="update-item"><span class="u-ico">1</span><div><strong>\u6B63\u7248\u8D26\u53F7 ID \u7ED1\u5B9A</strong>\uFF1A\u5728\u300C\u8D26\u6237\u4E0E\u76AE\u80A4 \u2192 \u6B63\u7248\u300D\u8F93\u5165 Minecraft Java \u7248\u6E38\u620F\u540D\u6216 UUID\uFF0C\u4E00\u952E\u7ED1\u5B9A\u6B63\u7248\u8D26\u53F7\u3002</div></div>
+          <div class="update-item"><span class="u-ico">2</span><div><strong>\u83B7\u53D6\u6B63\u7248\u76AE\u80A4\u4E0E\u62AB\u98CE</strong>\uFF1A\u901A\u8FC7 Mojang \u516C\u5F00\u6863\u6848\u8BFB\u53D6\u6B63\u7248\u76AE\u80A4\u3001\u7EA4\u7EC6 / \u7ECF\u5178\u6A21\u578B\u4E0E\u62AB\u98CE\uFF0C\u4E0D\u8BFB\u53D6\u3001\u4E0D\u4FDD\u5B58 Microsoft \u4EE4\u724C\u3002</div></div>
+          <div class="update-item"><span class="u-ico">3</span><div><strong>3D \u9884\u89C8\u751F\u6548</strong>\uFF1A\u6B63\u7248\u76AE\u80A4\u4E0E\u62AB\u98CE\u76F4\u63A5\u52A0\u8F7D\u5230 3D \u76AE\u80A4\u9884\u89C8\uFF0C\u652F\u6301\u62D6\u52A8\u65CB\u8F6C\u3001\u7F29\u653E\u4E0E\u62AB\u98CE\u80CC\u9762\u6E32\u67D3\u3002</div></div>
+          <div class="update-item"><span class="u-ico">4</span><div><strong>\u8DE8\u5E73\u53F0\u540C\u6B65</strong>\uFF1AWindows\u3001macOS \u4E0E Android \u5171\u4EAB\u540C\u4E00\u5957\u754C\u9762\u4E0E\u6B63\u7248 ID \u7ED1\u5B9A\u80FD\u529B\uFF0C\u652F\u6301\u91CD\u65B0\u7ED1\u5B9A / \u5237\u65B0\u76AE\u80A4\u62AB\u98CE\u3002</div></div>
         </div>
         <div class="btn-row mt-12">
           <button class="btn btn-small" data-nav="download">${icon("download")}\u524D\u5F80\u4E0B\u8F7D\u5B89\u88C5</button>
@@ -28040,9 +28161,9 @@ void main() {
         <section class="card card-pad">
           <div class="card-head"><h3 class="card-title"><span class="dot"></span>\u591A\u7AEF\u652F\u6301</h3><span class="chip cyan">\u5F53\u524D\uFF1A${esc(platName)}</span></div>
           <div class="platform-list">
-            <div class="platform-row"><div class="p-ico">${icon("monitor")}</div><div class="grow"><strong>Windows x64</strong><span>\u5355\u6587\u4EF6 exe \xB7 v1.2.0 \xB7 \u5706\u89D2\u65E0\u8FB9\u6846</span></div><span class="chip accent">\u5DF2\u5347\u7EA7</span></div>
-            <div class="platform-row"><div class="p-ico">${icon("apple")}</div><div class="grow"><strong>macOS\uFF08Intel / Apple Silicon\uFF09</strong><span>Electron \u684C\u9762\u7248 \xB7 ad-hoc \u7B7E\u540D</span></div><span class="chip accent">\u65B0\u589E</span></div>
-            <div class="platform-row"><div class="p-ico">${icon("android")}</div><div class="grow"><strong>Android</strong><span>\u8D26\u6237 / 3D \u76AE\u80A4 / hmod / \u4E0B\u8F7D\u7BA1\u7406\u4F34\u4FA3</span></div><span class="chip cyan">\u65B0\u589E</span></div>
+            <div class="platform-row"><div class="p-ico">${icon("monitor")}</div><div class="grow"><strong>Windows x64</strong><span>\u5355\u6587\u4EF6 exe \xB7 v1.2.1 \xB7 \u5706\u89D2\u65E0\u8FB9\u6846</span></div><span class="chip accent">\u5DF2\u5347\u7EA7</span></div>
+            <div class="platform-row"><div class="p-ico">${icon("apple")}</div><div class="grow"><strong>macOS\uFF08Intel / Apple Silicon\uFF09</strong><span>Electron \u684C\u9762\u7248 \xB7 \u6B63\u7248 ID \u7ED1\u5B9A</span></div><span class="chip accent">\u5DF2\u5347\u7EA7</span></div>
+            <div class="platform-row"><div class="p-ico">${icon("android")}</div><div class="grow"><strong>Android</strong><span>\u8D26\u6237 / 3D \u76AE\u80A4 / \u6B63\u7248 ID \u7ED1\u5B9A / \u4E0B\u8F7D\u7BA1\u7406</span></div><span class="chip cyan">\u5DF2\u540C\u6B65</span></div>
           </div>
           <div class="field-hint mt-8">Horizon \u5B98\u65B9\u5BA2\u6237\u7AEF\u76EE\u524D\u4EC5\u652F\u6301 Windows\u3001macOS\u3001Linux\uFF1BAndroid \u7248\u7528\u4E8E\u8D26\u6237\u4E0E\u8D44\u6E90\u7BA1\u7406\uFF0C\u65E0\u6CD5\u76F4\u63A5\u542F\u52A8\u6E38\u620F\u3002</div>
         </section>
@@ -28056,6 +28177,18 @@ void main() {
       </div>
     </div>
   </div>`;
+  }
+  function officialBindFormHtml() {
+    return `<form id="officialForm" class="method-pane" autocomplete="off" style="margin-top:10px">
+    <div class="pane-head"><strong>\u7ED1\u5B9A\u6B63\u7248\u8D26\u53F7 ID</strong><span class="chip green">\u76AE\u80A4\u4E0E\u62AB\u98CE</span></div>
+    <div class="field">
+      <label>\u6B63\u7248\u8D26\u53F7 ID<span class="opt">\u6E38\u620F\u540D\u6216 UUID</span></label>
+      <input class="input" id="officialId" value="${esc(loginForm.officialId)}" placeholder="\u4F8B\u5982 Notch \u6216 32 \u4F4D UUID" autocapitalize="off" spellcheck="false" />
+    </div>
+    ${loginForm.officialError ? `<div class="field-error mb-0" style="margin-bottom:10px">${esc(loginForm.officialError)}</div>` : ""}
+    <button class="btn btn-primary btn-block" id="officialBindBtn" type="submit" ${loginForm.officialBusy ? "disabled" : ""}>${loginForm.officialBusy ? '<span class="spinner"></span>\u6B63\u5728\u83B7\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE\u2026' : `${icon("shield")}\u7ED1\u5B9A\u6B63\u7248 ID / \u83B7\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE`}</button>
+    <div class="field-hint mt-8">\u4ECE Mojang \u516C\u5F00\u6863\u6848\u8BFB\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE\uFF0C\u7ED1\u5B9A\u540E\u7ACB\u5373\u5728\u5DE6\u4FA7 3D \u9884\u89C8\u4E2D\u751F\u6548\uFF1B\u4E0D\u4F1A\u8BFB\u53D6\u6216\u4FDD\u5B58 Microsoft \u4EE4\u724C\u3002</div>
+  </form>`;
   }
   function methodPaneHtml() {
     const m = state.settings.method || "offline";
@@ -28083,27 +28216,27 @@ void main() {
       if (appInfo.platform === "android") {
         return `<div class="method-pane">
         <div class="pane-head"><strong>Microsoft \u6B63\u7248\u8D26\u6237</strong><span class="chip green">\u5B98\u65B9\u542F\u52A8\u5668</span></div>
-        <div class="alert warn">${icon("info")}<div>Horizon \u5B98\u65B9\u6CA1\u6709 Android \u5BA2\u6237\u7AEF\uFF0CAndroid \u7248\u65E0\u6CD5\u6253\u5F00 Microsoft \u767B\u5F55\u6216\u542F\u52A8\u6B63\u7248\u6E38\u620F\u3002\u8BF7\u4F7F\u7528 macOS / Windows \u684C\u9762\u7248\u3002</div></div>
-        <div class="field-hint mt-8">\u5728\u684C\u9762\u7248\u4E2D\uFF0CMicrosoft \u767B\u5F55\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u5B8C\u6210\uFF0CHMD Launcher \u4E0D\u4FDD\u5B58 Microsoft \u4EE4\u724C\u3002</div>
+        <div class="alert warn">${icon("info")}<div>Horizon \u5B98\u65B9\u6CA1\u6709 Android \u5BA2\u6237\u7AEF\uFF0CAndroid \u7248\u65E0\u6CD5\u542F\u52A8\u6B63\u7248\u6E38\u620F\uFF1B\u4F46\u53EF\u4EE5\u7ED1\u5B9A\u6B63\u7248\u8D26\u53F7 ID \u83B7\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE\u5E76\u7528\u4E8E 3D \u9884\u89C8\u3002</div></div>
+        ${officialBindFormHtml()}
       </div>`;
       }
       if (appInfo.platform === "macos") {
         return `<div class="pane-head"><strong>Microsoft \u6B63\u7248\u8D26\u6237</strong><span class="chip green">\u5B98\u65B9\u542F\u52A8\u5668</span></div>
         <div class="method-pane">
-          <div class="alert info" style="margin-bottom:10px">${icon("info")}<div>\u6B63\u7248\u767B\u5F55\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u5B8C\u6210\uFF0CHMD Launcher \u4E0D\u4FDD\u5B58 Microsoft \u4EE4\u724C\uFF1B\u8D26\u6237\u4EC5\u4F5C\u4E3A\u5360\u4F4D\uFF0C\u542F\u52A8\u65F6\u4F1A\u81EA\u52A8\u8C03\u7528\u5B98\u65B9\u542F\u52A8\u5668\u7684 <span class="mono">play</span> \u547D\u4EE4\u3002</div></div>
+          <div class="alert info" style="margin-bottom:10px">${icon("info")}<div>\u6B63\u7248\u767B\u5F55\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u5B8C\u6210\uFF0CHMD Launcher \u4E0D\u4FDD\u5B58 Microsoft \u4EE4\u724C\uFF1B\u542F\u52A8\u65F6\u4F1A\u81EA\u52A8\u8C03\u7528\u5B98\u65B9\u542F\u52A8\u5668\u7684 <span class="mono">play</span> \u547D\u4EE4\u3002</div></div>
           <div class="detail-row"><span class="k">\u5B98\u65B9\u542F\u52A8\u5668\u7248\u672C</span><span class="v">Horizon Launcher ${LATEST_LAUNCHER_VERSION}</span></div>
           <div class="detail-row"><span class="k">\u7CFB\u7EDF\u8981\u6C42</span><span class="v">macOS 12+ \xB7 Intel x64 / Apple Silicon</span></div>
           <div class="btn-row mt-12">
-            <button class="btn btn-primary" id="btnOfficialAccount">${icon("shield")}\u6DFB\u52A0\u6B63\u7248\u8D26\u6237\u5360\u4F4D</button>
-            <button class="btn" id="btnOpenOfficial">${icon("external")}\u6253\u5F00\u5B98\u65B9\u542F\u52A8\u5668\u767B\u5F55</button>
+            <button class="btn btn-small" id="btnOfficialAccount">${icon("shield")}\u6DFB\u52A0\u6B63\u7248\u8D26\u6237\u5360\u4F4D</button>
+            <button class="btn btn-small" id="btnOpenOfficial">${icon("external")}\u6253\u5F00\u5B98\u65B9\u542F\u52A8\u5668\u767B\u5F55</button>
           </div>
-          <div class="field-hint mt-8">\u63A8\u8350\u6D41\u7A0B\uFF1A\u70B9\u201C\u6253\u5F00\u5B98\u65B9\u542F\u52A8\u5668\u767B\u5F55\u201D \u2192 \u5728\u5B98\u65B9\u542F\u52A8\u5668\u4E2D\u5B8C\u6210 Microsoft \u767B\u5F55 \u2192 \u56DE\u5230 HMD \u70B9\u53F3\u4E0B\u89D2\u542F\u52A8\uFF08\u6216\u76F4\u63A5\u5728\u5B98\u65B9\u542F\u52A8\u5668\u5185\u542F\u52A8\uFF09\u3002</div>
+          ${officialBindFormHtml()}
         </div>`;
       }
       return `<div class="method-pane">
       <div class="pane-head"><strong>Microsoft \u6B63\u7248\u8D26\u6237</strong><span class="chip green">\u5B98\u65B9\u542F\u52A8\u5668</span></div>
-      <div class="alert info">${icon("info")}<div>\u7F51\u9875\u9884\u89C8\u6A21\u5F0F\u65E0\u6CD5\u8C03\u7528\u672C\u5730 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u3002Windows / macOS \u7248\u53EF\u901A\u8FC7\u5B98\u65B9\u542F\u52A8\u5668\u5B8C\u6210 Microsoft \u767B\u5F55\u3002</div></div>
-      <div class="btn-row mt-12"><button class="btn" data-external="https://playhorizon.dev/download">${icon("external")}\u6253\u5F00 Horizon \u5B98\u65B9\u4E0B\u8F7D\u9875</button></div>
+      <div class="alert info">${icon("info")}<div>\u7F51\u9875\u9884\u89C8\u6A21\u5F0F\u65E0\u6CD5\u8C03\u7528\u672C\u5730 Horizon \u5B98\u65B9\u542F\u52A8\u5668\uFF1B\u53EF\u4EE5\u76F4\u63A5\u7ED1\u5B9A\u6B63\u7248\u8D26\u53F7 ID \u83B7\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE\u5E76\u5728 3D \u9884\u89C8\u4E2D\u67E5\u770B\u3002</div></div>
+      ${officialBindFormHtml()}
     </div>`;
     }
     return `<form id="offlineForm" class="method-pane" autocomplete="off">
@@ -28133,13 +28266,14 @@ void main() {
     const sk = accountSkin(acc);
     const avatar = avatarOf(acc, sk);
     const isOfficial = acc.kind === "official";
-    const sub = isOfficial ? "\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u7BA1\u7406 Microsoft \u767B\u5F55\u4E0E\u6B63\u7248\u9A8C\u8BC1" : acc.kind === "yggdrasil" ? `\u8BA4\u8BC1\u670D\u52A1\u5668\uFF1A${esc(acc.server || DEFAULT_YGG_SERVER)}` : "\u79BB\u7EBF\u8D26\u6237 \xB7 \u672C\u5730\u751F\u6210 UUID";
+    const officialBound = isOfficial && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(acc.uuid || ""));
+    const sub = isOfficial ? officialBound ? "\u5DF2\u7ED1\u5B9A\u6B63\u7248\u8D26\u53F7 ID \xB7 Microsoft \u767B\u5F55\u4E0E\u6B63\u7248\u9A8C\u8BC1\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u5B8C\u6210" : "\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u7BA1\u7406 Microsoft \u767B\u5F55\u4E0E\u6B63\u7248\u9A8C\u8BC1 \xB7 \u53EF\u7ED1\u5B9A\u6B63\u7248 ID \u83B7\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE" : acc.kind === "yggdrasil" ? `\u8BA4\u8BC1\u670D\u52A1\u5668\uFF1A${esc(acc.server || DEFAULT_YGG_SERVER)}` : "\u79BB\u7EBF\u8D26\u6237 \xB7 \u672C\u5730\u751F\u6210 UUID";
     return `<div class="card acc-hero">
     <img class="avatar big" src="${esc(avatar)}" alt="" />
     <div class="grow">
-      <div class="acc-hero-name">${esc(acc.name)}<span class="chip ${kindChipClass(acc.kind)}">${esc(kindLabel(acc.kind))}</span><span class="chip">${acc.skinModel === "slim" ? "\u7EA4\u7EC6" : "\u7ECF\u5178"}</span></div>
+      <div class="acc-hero-name">${esc(acc.name)}<span class="chip ${kindChipClass(acc.kind)}">${esc(kindLabel(acc.kind))}</span><span class="chip">${acc.skinModel === "slim" ? "\u7EA4\u7EC6" : "\u7ECF\u5178"}</span>${officialBound ? '<span class="chip cyan">\u6B63\u7248 ID \u5DF2\u7ED1\u5B9A</span>' : ""}</div>
       <div class="acc-hero-sub">${sub}</div>
-      ${isOfficial ? "" : `<div class="uuid-line">UUID: ${esc(acc.uuid || "")}</div>`}
+      ${isOfficial && !officialBound ? "" : `<div class="uuid-line">UUID: ${esc(acc.uuid || "")}</div>`}
     </div>
     <div class="acc-hero-actions">
       ${acc.kind === "yggdrasil" ? `<button class="btn btn-small" id="btnRefreshSkin">${icon("refresh")}\u5237\u65B0\u76AE\u80A4</button>` : ""}
@@ -28174,9 +28308,15 @@ void main() {
     const sk = accountSkin(acc);
     const model = sk.model;
     if (acc.kind === "official") {
+      const bound = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(acc.uuid || ""));
       return `<div class="card card-pad">
       <div class="card-head"><h3 class="card-title"><span class="dot"></span>\u76AE\u80A4\u4E0E\u5916\u89C2</h3><span class="card-hint">Microsoft \u6B63\u7248</span></div>
-      <div class="alert info">${icon("info")}<div>\u6B63\u7248\u8D26\u6237\u7684\u76AE\u80A4\u4E0E\u62AB\u98CE\u7531 Microsoft \u8D26\u6237\u7BA1\u7406\uFF0CHMD Launcher \u4E0D\u4F1A\u8986\u76D6\u3002\u5DE6\u4FA7 3D \u9884\u89C8\u663E\u793A\u7684\u662F\u5F53\u524D\u5360\u4F4D\u6A21\u578B\uFF1B\u6B63\u5F0F\u76AE\u80A4\u4F1A\u5728\u5B98\u65B9\u542F\u52A8\u5668\u542F\u52A8\u6E38\u620F\u65F6\u8BFB\u53D6\u3002</div></div>
+      ${bound ? `<div class="detail-row"><span class="k">\u6B63\u7248 ID</span><span class="v">${esc(acc.name)}</span></div>
+           <div class="detail-row"><span class="k">UUID</span><span class="v mono">${esc(acc.uuid)}</span></div>
+           <div class="detail-row"><span class="k">\u76AE\u80A4</span><span class="v">${sk.skinDataUrl && acc.customSkin ? "\u5DF2\u4ECE Mojang \u516C\u5F00\u6863\u6848\u52A0\u8F7D" : acc.skinDataUrl ? "\u9ED8\u8BA4 / \u5DF2\u7F13\u5B58\u76AE\u80A4" : "\u672A\u83B7\u53D6"}</span></div>
+           <div class="detail-row"><span class="k">\u62AB\u98CE</span><span class="v">${sk.capeDataUrl ? "\u5DF2\u52A0\u8F7D\uFF0C\u5DE6\u4FA7 3D \u9884\u89C8\u53EF\u89C1" : "\u8BE5\u8D26\u53F7\u672A\u8BBE\u7F6E\u62AB\u98CE\u6216\u672A\u83B7\u53D6"}</span></div>
+           <div class="btn-row mt-12"><button class="btn btn-small" id="btnRefreshOfficialSkin" type="button">${icon("refresh")}\u5237\u65B0\u6B63\u7248\u76AE\u80A4\u4E0E\u62AB\u98CE</button></div>
+           <div class="field-hint mt-8">\u76AE\u80A4 / \u62AB\u98CE\u6765\u81EA Mojang \u516C\u5F00\u6863\u6848\uFF0C\u53EA\u4FDD\u5B58\u5728\u672C\u673A\uFF1B\u6B63\u7248\u542F\u52A8\u4E0E\u767B\u5F55\u4ECD\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u5B8C\u6210\u3002</div>` : `<div class="alert info">${icon("info")}<div>\u5728\u5DE6\u4FA7\u201C\u6B63\u7248\u201D\u9875\u8F93\u5165\u4F60\u7684\u6B63\u7248\u8D26\u53F7 ID\uFF08Minecraft Java \u7248\u6E38\u620F\u540D\u6216 UUID\uFF09\uFF0C\u5373\u53EF\u83B7\u53D6\u6B63\u7248\u76AE\u80A4\u4E0E\u62AB\u98CE\u5E76\u5728\u5DE6\u4FA7 3D \u9884\u89C8\u4E2D\u751F\u6548\u3002</div></div>`}
     </div>`;
     }
     const themes = SKIN_THEMES.map((t) => `<button class="skin-chip ${!acc.customSkin && (acc.skinTheme || "hmd") === t.id ? "active" : ""}" data-skin-theme="${t.id}" title="\u9ED8\u8BA4\u4E3B\u9898\uFF1A${esc(t.name)}"><img src="${esc(presetAvatar(model, t.id))}" alt="${esc(t.name)}" /></button>`).join("");
@@ -28293,7 +28433,7 @@ void main() {
         <h1 class="page-title">\u8BBE\u7F6E</h1>
         <div class="page-sub">\u542F\u52A8\u53C2\u6570\u3001\u4E0B\u8F7D\u955C\u50CF\u4E0E\u672C\u5730\u6570\u636E \xB7 \u4FEE\u6539\u4F1A\u81EA\u52A8\u4FDD\u5B58</div>
       </div>
-      <div class="head-actions"><span class="chip cyan">v1.2.0</span></div>
+      <div class="head-actions"><span class="chip cyan">v1.2.1</span></div>
     </div>
     <div class="settings-grid">
       <section class="card">
@@ -28345,7 +28485,7 @@ void main() {
         <div class="about-box">
           <div class="about-logo"><img src="icon.png" alt="HMD Launcher" /></div>
           <div class="about-name">HMD Launcher</div>
-          <div class="about-version">v1.2.0 \xB7 Windows / macOS / Android \xB7 GPL-3.0</div>
+          <div class="about-version">v1.2.1 \xB7 Windows / macOS / Android \xB7 GPL-3.0</div>
           <div class="about-links">
             <button class="btn btn-small" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon("external")}GitHub \u4ED3\u5E93</button>
             <button class="btn btn-small" data-external="https://space.bilibili.com/585915065/">${icon("external")}B\u7AD9\u4E3B\u9875</button>
@@ -28358,7 +28498,7 @@ void main() {
       </section>
 
       <section class="card">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>\u5E73\u53F0\u8BF4\u660E</h3><span class="card-hint">v1.2.0</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>\u5E73\u53F0\u8BF4\u660E</h3><span class="card-hint">v1.2.1</span></div>
         <div class="alert info" style="margin-bottom:9px">${icon("info")}<div>${esc(envNoteHtml())}</div></div>
         <div class="detail-row"><span class="k">Windows</span><span class="v">\u5355\u6587\u4EF6 exe \xB7 \u65E0\u8FB9\u6846\u6807\u9898\u680F \xB7 LittleSkin / \u79BB\u7EBF / \u6B63\u7248\u5B98\u65B9\u542F\u52A8\u5668</span></div>
         <div class="detail-row"><span class="k">macOS</span><span class="v">Intel x64 / Apple Silicon arm64 \xB7 \u5B98\u65B9\u542F\u52A8\u5668 0.2.140</span></div>
@@ -28538,6 +28678,19 @@ void main() {
     });
     view.querySelector("#btnOfficialAccount")?.addEventListener("click", addOfficialAccount);
     view.querySelectorAll("#btnOpenOfficial, #btnOpenOfficial2").forEach((b) => b.addEventListener("click", () => openOfficialLauncher()));
+    const officialIdInput = view.querySelector("#officialId");
+    officialIdInput?.addEventListener("input", () => {
+      loginForm.officialId = officialIdInput.value;
+    });
+    view.querySelector("#officialForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (loginForm.officialBusy) return;
+      await bindOfficialProfile(loginForm.officialId);
+    });
+    view.querySelector("#btnRefreshOfficialSkin")?.addEventListener("click", async () => {
+      const a = currentAccount();
+      if (a?.kind === "official") await bindOfficialProfile(a.uuid || a.name);
+    });
     view.querySelector("#btnRefreshEnv")?.addEventListener("click", () => refreshEnv(true));
     view.querySelector("#btnRefreshSkin")?.addEventListener("click", refreshCurrentSkin);
     view.querySelector("#btnRefreshSkin2")?.addEventListener("click", refreshCurrentSkin);
@@ -28678,7 +28831,7 @@ void main() {
   }
   function addOfficialAccount() {
     if (native.platform !== "macos") {
-      toast("\u6B63\u7248\u8D26\u6237\uFF08\u5B98\u65B9\u542F\u52A8\u5668\uFF09\u4EC5\u5728 macOS \u7248\u53EF\u7528", "info", 3e3);
+      toast("\u6B63\u7248\u8D26\u6237\u5360\u4F4D\u4EC5\u7528\u4E8E macOS \u5B98\u65B9\u542F\u52A8\u5668", "info", 3e3);
       return;
     }
     let acc = state.accounts.find((a) => a.kind === "official");
@@ -28688,7 +28841,7 @@ void main() {
         id: "official-microsoft",
         kind: "official",
         name: "Microsoft \u6B63\u7248",
-        uuid: "\u7531 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u7BA1\u7406",
+        uuid: "",
         skinModel: "classic",
         skinTheme: "violet",
         customSkin: false,
@@ -28699,13 +28852,60 @@ void main() {
         official: true
       };
       upsertAccount(acc, true);
-      toast("\u5DF2\u6DFB\u52A0\u6B63\u7248\u8D26\u6237\u5360\u4F4D\uFF0C\u542F\u52A8\u65F6\u5C06\u8C03\u7528\u5B98\u65B9\u542F\u52A8\u5668", "success", 3600);
+      toast("\u5DF2\u6DFB\u52A0\u6B63\u7248\u8D26\u6237\u5360\u4F4D\uFF0C\u7ED1\u5B9A\u6B63\u7248 ID \u540E\u53EF\u83B7\u53D6\u76AE\u80A4\u4E0E\u62AB\u98CE", "success", 3600);
     } else {
       selectAccount(acc.id);
       toast("\u5DF2\u5207\u6362\u4E3A\u6B63\u7248\u8D26\u6237\u5360\u4F4D", "info", 2e3);
     }
     updateSettings({ method: "official" });
     render({ keepScroll: true });
+  }
+  async function bindOfficialProfile(idRaw) {
+    if (loginForm.officialBusy) return;
+    const id = String(idRaw || "").trim();
+    if (!id) {
+      loginForm.officialError = "\u8BF7\u8F93\u5165\u6B63\u7248\u8D26\u53F7 ID\uFF08\u6E38\u620F\u540D\u6216 UUID\uFF09";
+      render({ keepScroll: true });
+      return;
+    }
+    loginForm.officialBusy = true;
+    loginForm.officialError = "";
+    render({ keepScroll: true });
+    try {
+      const profile = await fetchOfficialProfile(id);
+      let acc = state.accounts.find((a) => a.kind === "official");
+      const preset = presetSkin(profile.slim ? "slim" : "classic", acc?.skinTheme || "violet");
+      const skinDataUrl = profile.skinDataUrl || acc?.skinDataUrl || preset.skin;
+      const avatarDataUrl = profile.avatarDataUrl || acc?.avatarDataUrl || preset.avatar;
+      const next = {
+        ...acc || {},
+        id: acc?.id || "official-microsoft",
+        kind: "official",
+        name: profile.name,
+        uuid: profile.uuid,
+        skinModel: profile.slim ? "slim" : "classic",
+        skinDataUrl,
+        avatarDataUrl,
+        capeDataUrl: profile.capeDataUrl || "",
+        customSkin: !!profile.skinDataUrl,
+        official: true,
+        officialBound: true,
+        updatedAt: Date.now(),
+        createdAt: acc?.createdAt || Date.now()
+      };
+      upsertAccount(next, true);
+      updateSettings({ method: "official" });
+      loginForm.officialId = profile.name;
+      loginForm.officialError = "";
+      const tip = profile.skinDataUrl ? `\u5DF2\u7ED1\u5B9A\u6B63\u7248 ID\uFF1A${profile.name}${profile.capeDataUrl ? " \xB7 \u76AE\u80A4\u4E0E\u62AB\u98CE\u5DF2\u52A0\u8F7D" : " \xB7 \u76AE\u80A4\u5DF2\u52A0\u8F7D\uFF08\u672A\u8BBE\u7F6E\u62AB\u98CE\uFF09"}` : `\u5DF2\u7ED1\u5B9A\u6B63\u7248 ID\uFF1A${profile.name} \xB7 \u672A\u83B7\u53D6\u5230\u76AE\u80A4`;
+      toast(tip + "\uFF0C3D \u9884\u89C8\u5DF2\u66F4\u65B0", "success", 3600);
+    } catch (e) {
+      loginForm.officialError = e?.message || "\u83B7\u53D6\u6B63\u7248\u76AE\u80A4\u4E0E\u62AB\u98CE\u5931\u8D25";
+      toast(loginForm.officialError, "error", 4200);
+    } finally {
+      loginForm.officialBusy = false;
+      render({ keepScroll: true });
+    }
   }
   async function openOfficialLauncher() {
     const res = await native.openOfficialLauncher({ horizonPath: state.settings.horizonPath || "", server: state.settings.server || "" });
@@ -28863,7 +29063,7 @@ void main() {
           horizonPath: state.settings.horizonPath || ""
         },
         platform: appInfo.platform,
-        appVersion: "1.2.0"
+        appVersion: "1.2.1"
       };
       launchStatus = launchAcc.kind === "official" ? "\u6B63\u5728\u8C03\u7528 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u2026" : "\u6B63\u5728\u542F\u52A8 Horizon\u2026";
       updateLaunchDock();
@@ -29063,7 +29263,7 @@ void main() {
     } catch {
     }
     appInfo.platform = appInfo.platform || PLATFORM;
-    appInfo.version = "1.2.0";
+    appInfo.version = "1.2.1";
     document.body.classList.add("platform-" + appInfo.platform);
     document.body.classList.toggle("desktop-electron", !!native.isElectron);
     if (appInfo.platform === "macos") document.body.classList.add("platform-desktop");

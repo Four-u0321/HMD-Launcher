@@ -12,8 +12,8 @@
     <RootNamespace>HMDLauncher</RootNamespace>
     <ApplicationIcon>src\app.ico</ApplicationIcon>
     <ApplicationManifest>src\app.manifest</ApplicationManifest>
-    <Version>1.2.0</Version>
-    <FileVersion>1.2.0.0</FileVersion>
+    <Version>1.2.1</Version>
+    <FileVersion>1.2.1.0</FileVersion>
     <Product>HMD Launcher</Product>
     <AssemblyTitle>HMD Launcher</AssemblyTitle>
     <Description>HMD Launcher — 第三方开源的 Horizon Minecraft 启动器：正版登录入口、离线登录、LittleSkin / Yggdrasil 登录、皮肤与 UUID、国内镜像下载、内存上限设置</Description>

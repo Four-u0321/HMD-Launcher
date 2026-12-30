@@ -6,11 +6,11 @@
 - 作者：**否儿哟**
 - B站主页：<https://space.bilibili.com/585915065/>
 - 粉丝群：**1070539712**
-- 当前版本：**v1.2.0**（Windows 无边框圆角窗口 + macOS Electron 版；Android 版本轮暂不编译 APK；Windows 7 兼容）
+- 当前版本：**v1.2.1**（正版账号 ID 绑定 + 正版皮肤 / 披风 3D 预览；Windows 无边框圆角窗口 + macOS Electron 版；Android 共享 UI 同步；Windows 7 兼容）
 - 许可证：MIT（HMD 自身代码；第三方声明见 [NOTICE](NOTICE)）
 - 性质：**非官方粉丝作品**，与 Horizon 官方、Mojang Studios、Microsoft 均无关联
 
-> **v1.2.0 更新摘要**：Windows 版去掉系统黑色标题栏并新增圆角窗口处理（DWM 原生圆角 + GDI Region 回退）；下载安装页重新排版，独立子页签卡片行，说明文字不再遮挡页签 / 按钮，hmod 状态栏与按钮分离；全新紫蓝青渐变 H 图标；界面配色与顶部导航 / 左侧 3D 皮肤预览 / 右下启动坞布局与 macOS、Android 共享 UI 统一；macOS Electron 版（Intel x64 + Apple Silicon arm64）重新打包并同步新图标；Android 版本轮按要求暂不编译 APK。完整说明见 [docs/release-notes-v1.2.0.md](docs/release-notes-v1.2.0.md)。
+> **v1.2.1 更新摘要**：新增「正版账号 ID 绑定」——在账户页输入 Minecraft Java 版正版游戏名或 UUID，从 Mojang 公开档案获取正版皮肤与披风，并直接加载到 3D 皮肤预览（支持披风背面渲染、Classic / Slim 模型，HMD 不读取、不保存 Microsoft 令牌）；正版账户头像、列表与首页信息同步更新；Windows / macOS / Android 共享界面与功能同步升级。完整说明见 [docs/release-notes-v1.2.1.md](docs/release-notes-v1.2.1.md)。
 
 > 仓库地址：<https://github.com/Four-u0321/HMD-Launcher>（仓库名 `HMD-Launcher`）。  
 > 发布到 GitHub 的完整步骤见 [docs/GitHub发布步骤.md](docs/GitHub发布步骤.md)。
@@ -34,7 +34,8 @@ HMD 只导出、保存与自身有关的配置（`%APPDATA%\HMDLauncher`），�
 
 ### 1. 正版登录（保留 Microsoft 正版验证，调用官方启动器）
 - 「账户」→「正版登录（官方启动器）」添加正版账户；HMD 不读取、不保存你的 Microsoft 令牌，也不修改官方启动器文件；
-- 「打开官方启动器登录…」可直接打开本机 `horizon-launcher.exe` 完成 Microsoft 正版登录；登录成功后回到 HMD；
+- **正版账号 ID 绑定**：在账户详情点「绑定正版 ID / 获取皮肤」，输入 Minecraft Java 版正版游戏名或 32 位 UUID，自动通过 Mojang 公开档案获取皮肤与披风，保存到本机并立即在 3D 预览生效；
+- 「官方启动器登录」可直接打开本机 `horizon-launcher.exe` 完成 Microsoft 正版登录；登录成功后回到 HMD；
 - 点「启动正版游戏」时，HMD 调用官方 `horizon-launcher.exe play`（填了服务器地址会追加 `--server <地址>`），由官方启动器完成登录校验、正版在线服、UUID 与皮肤；
 - 自动探测官方启动器位置：安装目录下的 `Horizon Launcher\`、`F:\rustmc\Horizon Launcher\`、`F:\Horizon Launcher\` 等常见路径与 `location.json` 记录的位置；
 - 运行日志实时显示官方启动器输出；「结束游戏」会结束官方启动器与游戏进程树；
@@ -76,7 +77,7 @@ HMD 只导出、保存与自身有关的配置（`%APPDATA%\HMDLauncher`），�
 
 ### 6. 皮肤 3D 预览与全新界面
 - 左侧新增 **3D 皮肤预览**：纯 GDI+ 实时渲染 Minecraft 角色模型（头、身体、四肢与第二层外套/帽子/袖口/裤脚），无需显卡加速，低配电脑也能流畅显示；
-- 自动读取当前账户的皮肤：LittleSkin 账户使用从皮肤站下载的真实皮肤，离线账户使用添加时选择的本地 PNG，未设置皮肤时显示默认像素皮肤；
+- 自动读取当前账户的皮肤：正版账户使用绑定正版 ID 后从 Mojang 档案获取的皮肤与披风（旋转到背面可见披风），LittleSkin 账户使用从皮肤站下载的真实皮肤与披风，离线账户使用添加时选择的本地 PNG，未设置皮肤时显示默认像素皮肤；
 - 自动识别 64×64 新格式与 64×32 旧格式，支持 Classic 4px 宽手臂与 Slim 3px 细手臂；旧版 64×32 皮肤会按原版规则镜像左臂与左腿；
 - 交互：默认缓慢自动旋转；**按住左键拖动可 360° 旋转（拖动时暂停自动旋转，方便细看），滚轮缩放，方向键微调，双击复位并恢复自动旋转**；
 - 整体界面改为 **顶部导航栏**（首页 / 账户 / 下载安装 / 设置）；下方左侧固定显示登录方式与 3D 皮肤预览，右侧为当前页面内容，**启动按钮固定在右下角启动坞**，在任何页面都能直接启动游戏；

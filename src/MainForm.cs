@@ -10,7 +10,7 @@ namespace HMDLauncher;
 internal sealed partial class MainForm : Form
 {
     private const string BiliUrl = "https://space.bilibili.com/585915065/";
-    private const string ProjectVersion = "1.2.0";
+    private const string ProjectVersion = "1.2.1";
 
     private readonly AppSettings _settings;
     private readonly List<Account> _accounts;
@@ -59,6 +59,7 @@ internal sealed partial class MainForm : Form
     private FlatButton _btnAccSkin = null!;
     private FlatButton _btnAccCopy = null!;
     private FlatButton _btnAccOfficial = null!;
+    private FlatButton _btnAccBind = null!;
 
     // Settings controls
     private readonly FlatToggle _chkMirrorSettings = new();
@@ -350,7 +351,7 @@ internal sealed partial class MainForm : Form
         _lblSideKind.AutoEllipsis = true;
         _lblSideKind.SetBounds(72, 58, 228, 18);
         card.Controls.Add(_lblSideKind);
-        _lblSideUuid.Font = Theme.FontMono;
+        _lblSideUuid.Font = Theme.FontSmall;
         _lblSideUuid.ForeColor = Theme.Muted;
         _lblSideUuid.AutoEllipsis = true;
         _lblSideUuid.SetBounds(72, 79, 228, 18);
@@ -509,7 +510,7 @@ internal sealed partial class MainForm : Form
         _lblHomeKind.AutoEllipsis = true;
         _lblHomeKind.SetBounds(88, 62, 306, 18);
         cardAcc.Controls.Add(_lblHomeKind);
-        _lblHomeUuid.Font = Theme.FontMono;
+        _lblHomeUuid.Font = Theme.FontSmall;
         _lblHomeUuid.ForeColor = Theme.Muted;
         _lblHomeUuid.AutoEllipsis = true;
         _lblHomeUuid.SetBounds(88, 84, 192, 18);
@@ -562,10 +563,11 @@ internal sealed partial class MainForm : Form
         }
         else if (acc.Kind == AccountKind.Official)
         {
-            _picSideAvatar.Image = AvatarRenderer.RenderHead(null, 46);
+            bool bound = acc.OfficialBound;
+            _picSideAvatar.Image = AvatarRenderer.RenderHead(bound ? acc.SkinPath : null, 46);
             _lblSideName.Text = acc.Name;
-            _lblSideKind.Text = "正版账户 · 官方启动器";
-            _lblSideUuid.Text = "UUID / 皮肤由官方启动器管理";
+            _lblSideKind.Text = bound ? "正版账户 · 已绑定正版 ID" : "正版账户 · 官方启动器";
+            _lblSideUuid.Text = bound ? "UUID：" + acc.UuidDashed : "账户页绑定正版 ID 获取皮肤";
         }
         else
         {
@@ -587,16 +589,24 @@ internal sealed partial class MainForm : Form
         }
         if (acc.Kind == AccountKind.Official)
         {
-            _skinPreview.SetSkin(null, false);
+            bool bound = acc.OfficialBound;
+            _skinPreview.SetSkin(bound ? acc.SkinPath : null, acc.Slim);
+            _skinPreview.SetCape(bound ? acc.CapePath : null);
             _lblPreviewName.Text = acc.Name;
-            _lblPreviewMeta.Text = "皮肤由 Horizon 官方启动器管理";
+            bool officialHasSkin = bound && !string.IsNullOrWhiteSpace(acc.SkinPath) && File.Exists(acc.SkinPath);
+            bool officialHasCape = bound && !string.IsNullOrWhiteSpace(acc.CapePath) && File.Exists(acc.CapePath);
+            _lblPreviewMeta.Text = bound
+                ? "正版账户" + (officialHasSkin ? " · 已加载皮肤" : " · 未获取到皮肤") + (officialHasCape ? " · 披风" : "")
+                : "绑定正版 ID 后在这里显示皮肤与披风";
             return;
         }
         _skinPreview.SetSkin(acc.SkinPath, acc.Slim);
+        _skinPreview.SetCape(acc.CapePath);
         bool hasSkin = !string.IsNullOrWhiteSpace(acc.SkinPath) && File.Exists(acc.SkinPath);
+        bool hasCape = !string.IsNullOrWhiteSpace(acc.CapePath) && File.Exists(acc.CapePath);
         string kind = acc.Kind == AccountKind.Yggdrasil ? "LittleSkin" : acc.KindLabel;
         _lblPreviewName.Text = acc.Name;
-        _lblPreviewMeta.Text = kind + (acc.Slim ? " · Slim" : " · Classic") + (hasSkin ? " · 已加载皮肤" : " · 默认皮肤");
+        _lblPreviewMeta.Text = kind + (acc.Slim ? " · Slim" : " · Classic") + (hasSkin ? " · 已加载皮肤" : " · 默认皮肤") + (hasCape ? " · 披风" : "");
     }
 
     private void RefreshHome()
@@ -612,10 +622,11 @@ internal sealed partial class MainForm : Form
         }
         else if (acc.Kind == AccountKind.Official)
         {
-            _picHomeAvatar.Image = AvatarRenderer.RenderHead(null, 56);
+            bool bound = acc.OfficialBound;
+            _picHomeAvatar.Image = AvatarRenderer.RenderHead(bound ? acc.SkinPath : null, 56);
             _lblHomeName.Text = acc.Name;
-            _lblHomeKind.Text = acc.KindLabel + " · Microsoft 正版登录";
-            _lblHomeUuid.Text = "UUID / 皮肤：官方启动器管理";
+            _lblHomeKind.Text = bound ? "正版账户 · 已绑定正版 ID" : acc.KindLabel + " · Microsoft 正版登录";
+            _lblHomeUuid.Text = bound ? "UUID：" + acc.UuidDashed : "未绑定正版 ID · 可在账户页绑定";
         }
         else
         {
@@ -712,7 +723,7 @@ internal sealed partial class MainForm : Form
         _lblAccKind.AutoEllipsis = true;
         _lblAccKind.SetBounds(134, 54, 372, 18);
         cardDetail.Controls.Add(_lblAccKind);
-        _lblAccUuid.Font = Theme.FontMono;
+        _lblAccUuid.Font = Theme.FontSmall;
         _lblAccUuid.ForeColor = Theme.Muted;
         _lblAccUuid.AutoEllipsis = true;
         _lblAccUuid.SetBounds(134, 76, 372, 20);
@@ -727,13 +738,13 @@ internal sealed partial class MainForm : Form
         {
             Font = Theme.FontUi,
         };
-        _btnAccUse.Bounds = new Rectangle(20, 124, 128, 34);
+        _btnAccUse.Bounds = new Rectangle(20, 124, 114, 34);
         _btnAccUse.Click += (_, _) => UseSelectedAccount();
         cardDetail.Controls.Add(_btnAccUse);
-        _btnAccSkin = MakeSmallButton("更换离线皮肤…", 156, 124, 140, 34);
+        _btnAccSkin = MakeSmallButton("更换离线皮肤…", 142, 124, 136, 34);
         _btnAccSkin.Click += (_, _) => ChangeOfflineSkin();
         cardDetail.Controls.Add(_btnAccSkin);
-        _btnAccCopy = MakeSmallButton("复制 UUID", 304, 124, 112, 34);
+        _btnAccCopy = MakeSmallButton("复制 UUID", 286, 124, 98, 34);
         _btnAccCopy.Click += (_, _) =>
         {
             var acc = SelectedAccount;
@@ -741,10 +752,18 @@ internal sealed partial class MainForm : Form
             try { Clipboard.SetText(acc.UuidDashed); _lblSettingsStatus.Text = ""; LogHome("已复制 UUID：" + acc.UuidDashed); } catch { }
         };
         cardDetail.Controls.Add(_btnAccCopy);
-        _btnAccOfficial = MakeSmallButton("打开官方启动器登录…", 156, 124, 200, 34);
+        _btnAccOfficial = MakeSmallButton("官方启动器登录", 142, 124, 142, 34);
         _btnAccOfficial.Visible = false;
         _btnAccOfficial.Click += (_, _) => OpenOfficialLauncherForLogin();
         cardDetail.Controls.Add(_btnAccOfficial);
+        _btnAccBind = new FlatButton("绑定正版 ID / 获取皮肤", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
+        {
+            Font = Theme.FontSmallBold,
+        };
+        _btnAccBind.Bounds = new Rectangle(292, 124, 214, 34);
+        _btnAccBind.Visible = false;
+        _btnAccBind.Click += (_, _) => BindOfficialAccount();
+        cardDetail.Controls.Add(_btnAccBind);
 
         _lblAccSkin.Font = Theme.FontSmall;
         _lblAccSkin.ForeColor = Theme.Muted;
@@ -753,7 +772,7 @@ internal sealed partial class MainForm : Form
 
         var note = new Label
         {
-            Text = "• 正版：由官方启动器完成登录与验证，HMD 不保存 Microsoft 令牌\n• 离线：标准离线 UUID + 本地皮肤（支持 64×64 / 64×32）\n• LittleSkin：真实 UUID 与皮肤，密码仅本次使用、不保存\n• 第三方令牌保存在本机 %APPDATA%\\HMDLauncher\n• 点选左侧列表账户，可在左下 3D 预览查看皮肤",
+            Text = "• 正版：官方启动器完成登录与验证；可绑定正版 ID 获取皮肤 / 披风并在 3D 预览生效\n• 离线：标准离线 UUID + 本地皮肤（支持 64×64 / 64×32）\n• LittleSkin：真实 UUID 与皮肤 / 披风，密码仅本次使用、不保存\n• HMD 不保存 Microsoft 令牌；第三方令牌保存在本机 %APPDATA%\\HMDLauncher\n• 点选左侧列表账户，可在左下 3D 预览查看皮肤与披风",
             Font = Theme.FontSmall,
             ForeColor = Color.FromArgb(110, 124, 146),
             BackColor = Color.Transparent,
@@ -766,7 +785,7 @@ internal sealed partial class MainForm : Form
         cardInfo.Controls.Add(MakeLabel("账户与登录说明", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 20, 12, 200, 18));
         cardInfo.Controls.Add(new Label
         {
-            Text = "1. 正版：左侧点「正版登录（官方启动器）」→「打开官方启动器登录…」完成 Microsoft 登录 → 回到任意页面点右下角「启动游戏」。\n2. 离线：名称 1–16 位（字母/数字/下划线），UUID 与 Java 离线模式一致；可指定 64×64 或 64×32 皮肤。\n3. LittleSkin：默认地址 https://littleskin.cn/api/yggdrasil；首次使用请先完成邮箱验证并创建角色；登录后左侧 3D 预览会显示下载到的皮肤。\n4. 密码只在登录时使用；第三方令牌保存在本机 %APPDATA%\\HMDLauncher，请勿分享配置文件。",
+            Text = "1. 正版：左侧点「正版登录（官方启动器）」→ 在账户页点「绑定正版 ID / 获取皮肤」输入正版游戏名或 UUID → 皮肤与披风立即在 3D 预览生效；启动仍由官方启动器完成登录验证。\n2. 离线：名称 1–16 位（字母/数字/下划线），UUID 与 Java 离线模式一致；可指定 64×64 或 64×32 皮肤。\n3. LittleSkin：默认地址 https://littleskin.cn/api/yggdrasil；首次使用请先完成邮箱验证并创建角色；登录后左侧 3D 预览会显示下载到的皮肤与披风。\n4. 密码只在登录时使用；HMD 不保存 Microsoft 令牌；第三方令牌保存在本机 %APPDATA%\\HMDLauncher，请勿分享配置文件。",
             Font = Theme.FontSmall,
             ForeColor = Theme.Muted,
             BackColor = Color.Transparent,
@@ -821,22 +840,28 @@ internal sealed partial class MainForm : Form
             _btnAccCopy.Enabled = false;
             _btnAccCopy.Visible = true;
             _btnAccOfficial.Visible = false;
+            _btnAccBind.Visible = false;
             return;
         }
         bool official = acc.Kind == AccountKind.Official;
         _picAccAvatar.Image?.Dispose();
-        _picAccAvatar.Image = AvatarRenderer.RenderHead(official ? null : acc.SkinPath, 104);
+        _picAccAvatar.Image = AvatarRenderer.RenderHead(acc.SkinPath, 104);
         _lblAccName.Text = acc.Name;
         bool current = acc.Id == CurrentAccount?.Id;
         if (official)
         {
-            _lblAccKind.Text = "正版账户 · Microsoft 登录由官方启动器完成" + (current ? " · 当前使用" : "");
-            _lblAccUuid.Text = "UUID / 皮肤：由 Horizon 官方启动器管理";
-            _lblAccServer.Text = "HMD 不读取、不保存 Microsoft 令牌";
+            bool bound = acc.OfficialBound;
+            bool hasSkin = bound && !string.IsNullOrWhiteSpace(acc.SkinPath) && File.Exists(acc.SkinPath);
+            bool hasCape = bound && !string.IsNullOrWhiteSpace(acc.CapePath) && File.Exists(acc.CapePath);
             string? exe = OfficialLauncherLocator.Find(_settings);
-            _lblAccSkin.Text = exe is not null
-                ? "官方启动器：" + exe + "\n启动方式：horizon-launcher.exe play（可选 --server）"
-                : "未找到官方启动器 horizon-launcher.exe\n请先在「下载安装」页安装，或运行一次官方启动器";
+            _lblAccKind.Text = (bound ? "正版账户 · 已绑定正版 ID" : "正版账户 · 尚未绑定正版 ID") +
+                               (current ? " · 当前使用" : "");
+            _lblAccUuid.Text = bound ? "UUID：" + acc.UuidDashed : "UUID：未绑定（输入正版 ID 获取皮肤与披风）";
+            _lblAccServer.Text = "Microsoft 登录由官方启动器完成 · HMD 不保存令牌";
+            _lblAccSkin.Text = (bound
+                    ? $"皮肤：{(hasSkin ? "已加载" : "未获取到")} · 披风：{(hasCape ? "已加载" : "未设置")} · 3D 预览已同步"
+                    : "绑定正版账号 ID 后可获取皮肤与披风，并在左下 3D 预览中生效") +
+                "\n" + (exe is not null ? "官方启动器：已检测到" : "官方启动器：未找到（请先在下载安装页安装）");
             _btnAccUse.Enabled = !current;
             _btnAccSkin.Visible = false;
             _btnAccSkin.Enabled = false;
@@ -844,6 +869,9 @@ internal sealed partial class MainForm : Form
             _btnAccCopy.Enabled = false;
             _btnAccOfficial.Visible = true;
             _btnAccOfficial.Enabled = true;
+            _btnAccBind.Visible = true;
+            _btnAccBind.Enabled = true;
+            _btnAccBind.Text = bound ? "重新绑定 / 刷新皮肤披风" : "绑定正版 ID / 获取皮肤";
             return;
         }
         _lblAccKind.Text = acc.KindLabel + (acc.Slim ? " · 细手臂 Slim" : " · 经典 Classic") +
@@ -859,6 +887,7 @@ internal sealed partial class MainForm : Form
         _btnAccCopy.Visible = true;
         _btnAccCopy.Enabled = true;
         _btnAccOfficial.Visible = false;
+        _btnAccBind.Visible = false;
     }
 
     private void DrawAccountItem(object? sender, DrawItemEventArgs e)
@@ -915,20 +944,20 @@ internal sealed partial class MainForm : Form
         SaveAll();
         RefreshAccounts();
         RefreshHome();
-        LogHome("已选择正版账户：Microsoft 登录、UUID 与皮肤由 Horizon 官方启动器管理；HMD 不读取、不保存令牌");
+        LogHome("已选择正版账户：Microsoft 登录由 Horizon 官方启动器完成；可在「账户与皮肤」页绑定正版 ID 获取皮肤与披风；HMD 不读取、不保存令牌");
 
         string? exe = OfficialLauncherLocator.Find(_settings);
         if (exe is null)
         {
             MessageBox.Show(this,
-                "已添加「正版账户（官方启动器）」。\n\n但还没有找到 Horizon 官方启动器（horizon-launcher.exe）。请先在「下载安装」页安装官方启动器，或手动运行一次官方启动器并完成 Microsoft 登录。\n\n登录完成后回到 HMD，保持选择该正版账户并点击右下角「启动游戏」。",
+                "已添加「正版账户（官方启动器）」。\n\n但还没有找到 Horizon 官方启动器（horizon-launcher.exe）。请先在「下载安装」页安装官方启动器，或手动运行一次官方启动器并完成 Microsoft 登录。\n\n登录完成后回到 HMD，保持选择该正版账户并点击右下角「启动游戏」；在「账户与皮肤」页可绑定正版账号 ID 获取皮肤与披风并用于 3D 预览。",
                 "正版登录（官方启动器）", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         if (isNew)
         {
             var r = MessageBox.Show(this,
-                "正版登录由 Horizon 官方启动器完成，HMD 不读取、不保存你的 Microsoft 令牌。\n\n现在打开官方启动器完成 Microsoft 登录吗？\n登录成功后回到 HMD，点击右下角「启动游戏」即可由官方启动器完成正版验证并启动。",
+                "正版登录由 Horizon 官方启动器完成，HMD 不读取、不保存你的 Microsoft 令牌。\n\n现在打开官方启动器完成 Microsoft 登录吗？\n登录成功后回到 HMD，可在「账户与皮肤」页绑定正版账号 ID 获取皮肤与披风，再点击右下角「启动游戏」由官方启动器完成正版验证并启动。",
                 "正版登录（官方启动器）", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (r == DialogResult.Yes) OpenOfficialLauncherForLogin();
         }
@@ -940,6 +969,37 @@ internal sealed partial class MainForm : Form
             return;
         MessageBox.Show(this, error ?? "无法打开 Horizon 官方启动器。", "正版登录（官方启动器）",
             MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    }
+
+    private void BindOfficialAccount()
+    {
+        var acc = SelectedAccount;
+        if (acc is null || acc.Kind != AccountKind.Official)
+            acc = _accounts.FirstOrDefault(a => a.Kind == AccountKind.Official);
+        if (acc is null)
+        {
+            MessageBox.Show(this, "请先点击左侧「正版登录（官方启动器）」添加正版账户。", "绑定正版账号 ID",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        string? initial = acc.OfficialBound ? acc.UuidDashed : "";
+        using var dlg = new OfficialBindDialog(initial);
+        if (dlg.ShowDialog(this) != DialogResult.OK || dlg.Result is null) return;
+        var r = dlg.Result;
+        acc.Name = r.Name;
+        acc.Uuid = r.Uuid;
+        acc.SkinPath = r.SkinPath;
+        acc.CapePath = r.CapePath;
+        acc.Slim = r.Slim;
+        acc.UpdatedAt = DateTime.Now;
+        _settings.SelectedAccountId = acc.Id;
+        SaveAll();
+        RefreshAccounts();
+        RefreshHome();
+        bool hasSkin = !string.IsNullOrWhiteSpace(acc.SkinPath) && File.Exists(acc.SkinPath);
+        bool hasCape = !string.IsNullOrWhiteSpace(acc.CapePath) && File.Exists(acc.CapePath);
+        LogHome($"已绑定正版账号 ID：{acc.Name} · UUID {acc.UuidDashed} · 皮肤{(hasSkin ? "已加载" : "未获取")} · 披风{(hasCape ? "已加载" : "未设置")} · 3D 预览已同步");
+        _lblSettingsStatus.Text = "";
     }
 
     private void AddOfflineAccount()

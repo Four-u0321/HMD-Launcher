@@ -1,8 +1,8 @@
 {
   "name": "hmd-launcher-crossplatform",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
-  "description": "HMD Launcher 1.2.0 - macOS / Android cross-platform editions",
+  "description": "HMD Launcher 1.2.1 - macOS / Android cross-platform editions",
   "scripts": {
     "build:web": "node scripts/build-web.js",
     "build:web:all": "node scripts/build-web.js --all",

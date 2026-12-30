@@ -58,7 +58,7 @@ def main():
 
     tree = req('POST', f'/repos/{REPO}/git/trees', {'base_tree': base_tree, 'tree': entries})
     new_commit = req('POST', f'/repos/{REPO}/git/commits', {
-        'message': 'chore: sync HMD Launcher v1.2.0 source [skip ci]',
+        'message': 'chore: sync HMD Launcher v1.2.1 source [skip ci]',
         'tree': tree['sha'],
         'parents': [head],
     })

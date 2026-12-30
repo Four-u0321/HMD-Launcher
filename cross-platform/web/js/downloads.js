@@ -393,7 +393,7 @@ export async function loadReleases({ force = false, setting = 'auto', onProgress
     for (let page = 1; page <= 3; page++) {
       onProgress?.(`正在获取往期版本列表（第 ${page}/3 页）…`);
       const r = await fetchTextSmart(API_BASE + page, {
-        headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'HMDLauncher/1.2.0' },
+        headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'HMDLauncher/1.2.1' },
         setting, forApi: true,
       });
       if (!r.ok) {

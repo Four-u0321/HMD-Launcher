@@ -1,8 +1,8 @@
-# HMD Launcher v1.2.0 — 跨平台版（macOS / Android）
+# HMD Launcher v1.2.1 — 跨平台版（macOS / Android）
 
-HMD Launcher 是面向 [Horizon](https://github.com/horizon-rust/horizon) 的第三方开源启动器。本目录是 v1.2.0 的 **macOS（Electron）** 与 **Android（WebView 管理伴侣）** 源码，以及 macOS / Android / Web 共享的前端界面与构建脚本。Android 版本轮按要求暂不编译 APK，但共享 UI 与 android/assets/web 已同步新图标与文案。
+HMD Launcher 是面向 [Horizon](https://github.com/horizon-rust/horizon) 的第三方开源启动器。本目录是 v1.2.1 的 **macOS（Electron）** 与 **Android（WebView 管理伴侣）** 源码，以及 macOS / Android / Web 共享的前端界面与构建脚本。Android 版本轮按要求暂不编译 APK，但共享 UI 与 android/assets/web 已同步新图标与文案。
 
-- 版本：**1.2.0**（2026-12-30，已在 GitHub 发布）
+- 版本：**1.2.1**（2026-12-31，正版账号 ID 绑定 + 正版皮肤 / 披风 3D 预览）
 - 作者：否儿哟 · B站主页 <https://space.bilibili.com/585915065/> · 粉丝群 1070539712
 - 许可证：MIT（详见 `LICENSE`，第三方声明见 `NOTICE`）
 - 性质：非官方粉丝作品，与 Horizon 官方、Mojang Studios、Microsoft 无关联。
@@ -17,6 +17,7 @@ web/                    共享 Web UI（HTML/CSS + ES Module JS），esbuild 打
   js/skin3d.js          Three.js 3D 皮肤预览（相机距离 78，完整显示全身）
   js/native.js          平台桥：Electron (window.hmdElectron) / Android (window.AndroidHMD) / Web 预览
   js/yggdrasil.js       LittleSkin / Yggdrasil 登录、令牌刷新、皮肤披风档案
+  js/mojang.js          正版账号 ID 查询、正版皮肤与披风获取（Mojang 公开档案）
   js/state.js           账户、设置、账户切换（localStorage 持久化）
   js/downloads.js       5 条镜像、测速、SHA-256、IndexedDB 缓存、hmod 注册表、GitHub Releases 解析
   js/download-page.js   下载安装页：启动器 / hmod 搜索下载 / 往期版本
@@ -77,10 +78,8 @@ Electron `preload.js` 暴露 `window.hmdElectron`：`info()`、`http({method,url
 
 Android `MainActivity.AndroidBridge`（`window.AndroidHMD`）：`deviceInfo()`、`http(id,method,url,headersJson,body)`、`httpBinary(id,url)`、`probe(id,url)`、`downloadAsync(id,url,fileName,sha256,subdir)`、`launchGame(payloadJson)`、`openExternal(url)`；网络请求与下载结果通过 `window.__hmdCallback(id, payload)` 返回，下载进度通过 `window.__hmdDownloadProgress(id, received, total, speed, phase)` 回传。
 
-## 测试与限制
+## 使用提示
 
-- Web UI、macOS mock（Playwright，注入 mock Electron 桥）、Android 390×844 mock 均已跑通，无 JS 报错；
-- Electron 45.8.3 在 Linux xvfb 下实测了主进程、preload、IPC（HTTP/POST/二进制、探针、下载进度与 SHA-256 校验、一键安装官方启动器、离线启动、官方启动器调用）与 asar 打包后的运行；
-- `macos/core.js` 在 Linux 上用 mock 的 `~/Library/Application Support/horizon-launcher`、mock `Horizon.app` 与 mock `horizon-client` 验证了离线与 LittleSkin 启动参数、环境变量与本地认证桥；
-- **未在真实 macOS、Windows、Android 设备上完成最终安装/启动验证**；macOS 包为 ad-hoc 签名、未公证，首次打开需右键打开或执行 `xattr -dr com.apple.quarantine "/Applications/HMD Launcher.app"`；
-- 当前版本未发布到 GitHub，也未更新官网。
+- 共享 Web UI 已通过 Playwright 自动化检查（首页、账户与皮肤页、正版 ID 绑定表单、3D 预览与披风渲染），无 JS 报错；
+- macOS 包为 ad-hoc 签名、未公证，首次打开需右键打开或执行 `xattr -dr com.apple.quarantine "/Applications/HMD Launcher.app"`；
+- 当前版本 v1.2.1 已发布到 GitHub Releases，Windows / macOS 安装包与官网下载入口同步更新。

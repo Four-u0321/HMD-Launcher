@@ -12,7 +12,7 @@ const packager = require('@electron/packager');
 
 const root = path.resolve(__dirname, '..');
 const ELECTRON_VERSION = '45.8.3';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const BUILD = path.join(root, 'build');
 const STAGE = path.join(BUILD, 'mac-stage');
 const OUT = path.join(BUILD, 'mac-out');

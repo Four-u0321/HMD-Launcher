@@ -349,3 +349,159 @@ internal sealed class YggdrasilLoginDialog : Form
         return panel;
     }
 }
+
+internal sealed class OfficialBindDialog : Form
+{
+    private readonly TextBox _txtId = new();
+    private readonly Label _lblStatus = new();
+    private readonly FlatButton _btnBind;
+    private readonly FlatButton _btnCancel;
+
+    public MojangProfileResult? Result { get; private set; }
+
+    public OfficialBindDialog(string? initialId)
+    {
+        Text = "绑定正版账号 ID · HMD Launcher";
+        ClientSize = new Size(540, 348);
+        StartPosition = FormStartPosition.CenterParent;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        ShowInTaskbar = false;
+        BackColor = Theme.Bg;
+        ForeColor = Theme.Text;
+        Font = Theme.FontUi;
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? null;
+
+        Controls.Add(new Label
+        {
+            Text = "绑定正版账号 ID",
+            Font = Theme.FontTitle,
+            ForeColor = Theme.Text,
+            AutoSize = true,
+            Location = new Point(24, 18),
+        });
+        Controls.Add(new Label
+        {
+            Text = "输入 Minecraft Java 版正版游戏名或 UUID，读取公开档案中的皮肤与披风。",
+            Font = Theme.FontSmall,
+            ForeColor = Theme.Muted,
+            AutoEllipsis = true,
+            Location = new Point(26, 58),
+            Size = new Size(490, 20),
+        });
+
+        Controls.Add(new Label
+        {
+            Text = "正版账号 ID（游戏名 / 32 位 UUID）",
+            Font = Theme.FontSmallBold,
+            ForeColor = Color.FromArgb(154, 166, 186),
+            Location = new Point(26, 96),
+            Size = new Size(480, 18),
+            AutoEllipsis = true,
+        });
+        var box = MakeTextBox(_txtId, 24, 116, 492);
+        _txtId.PlaceholderText = "例如 Notch 或正版 UUID";
+        _txtId.Text = string.IsNullOrWhiteSpace(initialId) ? "" : initialId.Trim();
+        Controls.Add(box);
+
+        var hint = new Label
+        {
+            Text = "提示：仅查询 Mojang 公开档案并下载皮肤 / 披风到本机，\n不会读取或保存你的 Microsoft 令牌；正版启动仍由 Horizon 官方启动器完成。",
+            Font = Theme.FontSmall,
+            ForeColor = Color.FromArgb(110, 124, 146),
+            BackColor = Color.Transparent,
+            Location = new Point(26, 164),
+            Size = new Size(490, 40),
+        };
+        Controls.Add(hint);
+
+        _lblStatus.Font = Theme.FontSmall;
+        _lblStatus.ForeColor = Theme.Accent2;
+        _lblStatus.Location = new Point(26, 220);
+        _lblStatus.Size = new Size(492, 36);
+        _lblStatus.AutoEllipsis = true;
+        _lblStatus.Text = "绑定成功后，3D 皮肤预览会立即切换为你的正版皮肤与披风。";
+        Controls.Add(_lblStatus);
+
+        _btnCancel = new FlatButton("取消", Theme.Panel2, Color.FromArgb(34, 43, 60), Color.FromArgb(27, 34, 48), Theme.Text);
+        _btnCancel.Bounds = new Rectangle(286, 296, 84, 34);
+        _btnCancel.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
+        Controls.Add(_btnCancel);
+
+        _btnBind = new FlatButton("绑定并获取皮肤", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White);
+        _btnBind.Bounds = new Rectangle(378, 296, 138, 34);
+        _btnBind.Click += async (_, _) => await BindAsync();
+        Controls.Add(_btnBind);
+
+        _txtId.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                _ = BindAsync();
+            }
+        };
+        Shown += (_, _) => _txtId.Focus();
+    }
+
+    private async Task BindAsync()
+    {
+        if (!_btnBind.Enabled) return;
+        string id = _txtId.Text.Trim();
+        if (id.Length == 0)
+        {
+            _lblStatus.ForeColor = Theme.Danger;
+            _lblStatus.Text = "请输入正版账号 ID（游戏名或 UUID）";
+            _txtId.Focus();
+            return;
+        }
+        _btnBind.Enabled = false;
+        _btnCancel.Enabled = false;
+        _lblStatus.ForeColor = Theme.Accent2;
+        _lblStatus.Text = "正在读取 Mojang 公开档案并获取皮肤 / 披风…";
+        try
+        {
+            var profile = await Task.Run(() => MojangProfileClient.FetchAsync(id, CancellationToken.None));
+            Result = profile;
+            _lblStatus.ForeColor = Theme.Success;
+            _lblStatus.Text = $"绑定成功：{profile.Name}" + (profile.SkinPath is null ? "（未获取到皮肤，使用默认皮肤）" : "") +
+                              (profile.SkinPath is not null && profile.CapePath is null ? "（该账号未设置披风）" : "");
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+        catch (Exception ex)
+        {
+            string message = ex.Message;
+            _lblStatus.ForeColor = Theme.Danger;
+            _lblStatus.Text = message.Length > 96 ? message[..96] + "…" : message;
+            MessageBox.Show(this, message, "绑定正版账号失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            if (!IsDisposed)
+            {
+                _btnBind.Enabled = true;
+                _btnCancel.Enabled = true;
+            }
+        }
+    }
+
+    private static Panel MakeTextBox(TextBox box, int x, int y, int w)
+    {
+        var panel = new CardPanel
+        {
+            Bounds = new Rectangle(x, y, w, 34),
+            Radius = 9,
+            Fill = Theme.Input,
+            Stroke = Color.FromArgb(42, 53, 72),
+        };
+        box.BorderStyle = BorderStyle.None;
+        box.BackColor = Theme.Input;
+        box.ForeColor = Theme.Text;
+        box.Font = Theme.FontInput;
+        box.SetBounds(10, 7, w - 20, 22);
+        panel.Controls.Add(box);
+        return panel;
+    }
+}

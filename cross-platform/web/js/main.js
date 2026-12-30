@@ -13,6 +13,7 @@ import { createSkinViewer } from './skin3d.js';
 import {
   DEFAULT_YGG_SERVER, authenticateYggdrasil, refreshYggdrasil, refreshYggdrasilProfile,
 } from './yggdrasil.js';
+import { fetchOfficialProfile } from './mojang.js';
 import {
   MIRRORS, PLATFORMS, KNOWN_LAUNCHER, LATEST_LAUNCHER_VERSION,
   applyMirror, orderedMirrors, mirrorById, releases,
@@ -21,7 +22,7 @@ import {
   renderDownloadPage, bindDownloadPage, initDownloadUI,
 } from './download-page.js';
 
-let appInfo = { platform: PLATFORM, arch: 'x64', version: '1.2.0', dataDir: '', device: '' };
+let appInfo = { platform: PLATFORM, arch: 'x64', version: '1.2.1', dataDir: '', device: '' };
 let skinViewer = null;
 let launching = false;
 let launchStatus = '';
@@ -33,6 +34,7 @@ const envState = { loading: false, data: null };
 const loginForm = {
   offlineName: '', offlineModel: 'classic', offlineError: '',
   yggServer: DEFAULT_YGG_SERVER, yggUser: '', yggPass: '', yggError: '', yggBusy: false,
+  officialId: '', officialError: '', officialBusy: false,
 };
 
 function page() {
@@ -86,7 +88,7 @@ function errorModal(title, msg, detail = '') {
 function updateTopbar() {
   $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === page()));
   const ver = $('#brandVer');
-  if (ver) ver.textContent = 'v1.2.0';
+  if (ver) ver.textContent = 'v1.2.1';
 }
 
 function setPage(p) {
@@ -161,12 +163,12 @@ function envBoxesHtml() {
   if (envState.loading && !e) {
     return `<div class="env-box"><div class="ek">环境检测</div><div class="ev">正在检测…</div></div>
       <div class="env-box"><div class="ek">平台</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.0</div></div>`;
+      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
   }
   if (!e) {
     return `<div class="env-box"><div class="ek">环境检测</div><div class="ev">尚未检测</div></div>
       <div class="env-box"><div class="ek">平台</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.0</div></div>`;
+      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
   }
   if (e.error) {
     return `<div class="env-box"><div class="ek">环境检测</div><div class="ev">检测失败：${esc(e.error)}</div></div>`;
@@ -183,7 +185,7 @@ function envBoxesHtml() {
   }
   return `<div class="env-box"><div class="ek">运行模式</div><div class="ev">网页预览</div></div>
     <div class="env-box"><div class="ek">本地启动</div><div class="ev">仅桌面端可用</div></div>
-    <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.0</div></div>`;
+    <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
 }
 
 function envNoteHtml() {
@@ -227,7 +229,8 @@ function renderHome() {
   const platName = plat === 'macos' ? 'macOS 桌面版' : plat === 'android' ? 'Android 移动版' : '网页预览模式';
   const features = [
     ['sparkles', '3D 皮肤预览', '基于 Three.js 的实时 3D 预览，支持经典 / 纤细模型、64×64 皮肤、披风与自动旋转。'],
-    ['shield', 'LittleSkin / Yggdrasil 登录', '支持 LittleSkin 与其他 Yggdrasil 认证服务器，自动读取皮肤、披风与真实 UUID。'],
+    ['shield', '正版账号 ID 绑定', '输入 Minecraft Java 版正版游戏名或 UUID，从 Mojang 公开档案获取皮肤与披风并在 3D 预览中生效。'],
+    ['layers', 'LittleSkin / Yggdrasil 登录', '支持 LittleSkin 与其他 Yggdrasil 认证服务器，自动读取皮肤、披风与真实 UUID。'],
     ['zap', '国内镜像加速', '内置 gh-proxy、v4.gh-proxy 等 5 条线路，一键测速自动选最快，并校验官方 SHA-256。'],
     ['cube', 'hmod 搜索下载', '读取 Horizon 官方 hmod 注册表并校验索引，支持关键词、类型、作者与标签搜索。'],
     ['layers', '往期版本下载', '从 Horizon GitHub Releases 读取启动器与游戏本体历史版本，按平台筛选下载。'],
@@ -237,7 +240,7 @@ function renderHome() {
     <section class="card hero">
       <div class="hero-copy">
         <div class="hero-badges">
-          <span class="chip accent">v1.2.0 正式版</span>
+          <span class="chip accent">v1.2.1 正式版</span>
           <span class="chip cyan">Windows · macOS · Android</span>
           <span class="chip">第三方开源 · 非官方作品</span>
         </div>
@@ -249,7 +252,7 @@ function renderHome() {
           <button class="btn btn-ghost" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon('external')}GitHub 仓库</button>
         </div>
         <div class="hero-meta">
-          <div class="hero-stat"><strong>v1.2.0</strong><span>当前版本</span></div>
+          <div class="hero-stat"><strong>v1.2.1</strong><span>当前版本</span></div>
           <div class="hero-stat"><strong>3 端</strong><span>Win · macOS · Android</span></div>
           <div class="hero-stat"><strong>5 条</strong><span>国内下载线路</span></div>
           <div class="hero-stat"><strong>3D</strong><span>实时皮肤预览</span></div>
@@ -258,7 +261,7 @@ function renderHome() {
       <div class="hero-art">
         <div class="hero-orbit"></div>
         <div class="hero-window">
-          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.0 · ${esc(platName)}</span></div>
+          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.1 · ${esc(platName)}</span></div>
           <div class="hw-body">
             <div class="hw-left">
               <div class="hw-logo"><img src="icon.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:10px" /></div>
@@ -282,13 +285,12 @@ function renderHome() {
 
     <div class="home-cols">
       <section class="card card-pad">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.0 更新内容</h3><span class="card-hint">最新正式版</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.1 更新内容</h3><span class="card-hint">最新正式版</span></div>
         <div class="update-list">
-          <div class="update-item"><span class="u-ico">1</span><div><strong>全新 macOS 版</strong>：基于 Electron，支持 Intel 与 Apple Silicon；可一键安装 Horizon 官方启动器，离线 / LittleSkin 直接启动，正版账户调用官方启动器。</div></div>
-          <div class="update-item"><span class="u-ico">2</span><div><strong>新增 Android 版</strong>：原生 WebView 应用，支持离线 / LittleSkin 登录、3D 皮肤预览、hmod 搜索下载、往期版本下载与系统下载管理。</div></div>
-          <div class="update-item"><span class="u-ico">3</span><div><strong>Windows 版去除顶部黑色系统窗口</strong>：改为无边框自定义标题栏，可拖动、最小化与关闭，界面更统一。</div></div>
-          <div class="update-item"><span class="u-ico">4</span><div><strong>下载中心升级</strong>：Horizon 启动器 / 游戏包、hmod 搜索、往期版本三个分区统一支持国内镜像与测速。</div></div>
-          <div class="update-item"><span class="u-ico">5</span><div><strong>账户与 3D 预览重构</strong>：顶部导航、左侧登录方式 + 3D 皮肤预览、右侧账户与皮肤管理、右下角固定启动按钮。</div></div>
+          <div class="update-item"><span class="u-ico">1</span><div><strong>正版账号 ID 绑定</strong>：在「账户与皮肤 → 正版」输入 Minecraft Java 版游戏名或 UUID，一键绑定正版账号。</div></div>
+          <div class="update-item"><span class="u-ico">2</span><div><strong>获取正版皮肤与披风</strong>：通过 Mojang 公开档案读取正版皮肤、纤细 / 经典模型与披风，不读取、不保存 Microsoft 令牌。</div></div>
+          <div class="update-item"><span class="u-ico">3</span><div><strong>3D 预览生效</strong>：正版皮肤与披风直接加载到 3D 皮肤预览，支持拖动旋转、缩放与披风背面渲染。</div></div>
+          <div class="update-item"><span class="u-ico">4</span><div><strong>跨平台同步</strong>：Windows、macOS 与 Android 共享同一套界面与正版 ID 绑定能力，支持重新绑定 / 刷新皮肤披风。</div></div>
         </div>
         <div class="btn-row mt-12">
           <button class="btn btn-small" data-nav="download">${icon('download')}前往下载安装</button>
@@ -299,9 +301,9 @@ function renderHome() {
         <section class="card card-pad">
           <div class="card-head"><h3 class="card-title"><span class="dot"></span>多端支持</h3><span class="chip cyan">当前：${esc(platName)}</span></div>
           <div class="platform-list">
-            <div class="platform-row"><div class="p-ico">${icon('monitor')}</div><div class="grow"><strong>Windows x64</strong><span>单文件 exe · v1.2.0 · 圆角无边框</span></div><span class="chip accent">已升级</span></div>
-            <div class="platform-row"><div class="p-ico">${icon('apple')}</div><div class="grow"><strong>macOS（Intel / Apple Silicon）</strong><span>Electron 桌面版 · ad-hoc 签名</span></div><span class="chip accent">新增</span></div>
-            <div class="platform-row"><div class="p-ico">${icon('android')}</div><div class="grow"><strong>Android</strong><span>账户 / 3D 皮肤 / hmod / 下载管理伴侣</span></div><span class="chip cyan">新增</span></div>
+            <div class="platform-row"><div class="p-ico">${icon('monitor')}</div><div class="grow"><strong>Windows x64</strong><span>单文件 exe · v1.2.1 · 圆角无边框</span></div><span class="chip accent">已升级</span></div>
+            <div class="platform-row"><div class="p-ico">${icon('apple')}</div><div class="grow"><strong>macOS（Intel / Apple Silicon）</strong><span>Electron 桌面版 · 正版 ID 绑定</span></div><span class="chip accent">已升级</span></div>
+            <div class="platform-row"><div class="p-ico">${icon('android')}</div><div class="grow"><strong>Android</strong><span>账户 / 3D 皮肤 / 正版 ID 绑定 / 下载管理</span></div><span class="chip cyan">已同步</span></div>
           </div>
           <div class="field-hint mt-8">Horizon 官方客户端目前仅支持 Windows、macOS、Linux；Android 版用于账户与资源管理，无法直接启动游戏。</div>
         </section>
@@ -320,6 +322,19 @@ function renderHome() {
 /* ============================================================
  *  Accounts page
  * ============================================================ */
+function officialBindFormHtml() {
+  return `<form id="officialForm" class="method-pane" autocomplete="off" style="margin-top:10px">
+    <div class="pane-head"><strong>绑定正版账号 ID</strong><span class="chip green">皮肤与披风</span></div>
+    <div class="field">
+      <label>正版账号 ID<span class="opt">游戏名或 UUID</span></label>
+      <input class="input" id="officialId" value="${esc(loginForm.officialId)}" placeholder="例如 Notch 或 32 位 UUID" autocapitalize="off" spellcheck="false" />
+    </div>
+    ${loginForm.officialError ? `<div class="field-error mb-0" style="margin-bottom:10px">${esc(loginForm.officialError)}</div>` : ''}
+    <button class="btn btn-primary btn-block" id="officialBindBtn" type="submit" ${loginForm.officialBusy ? 'disabled' : ''}>${loginForm.officialBusy ? '<span class="spinner"></span>正在获取皮肤与披风…' : `${icon('shield')}绑定正版 ID / 获取皮肤与披风`}</button>
+    <div class="field-hint mt-8">从 Mojang 公开档案读取皮肤与披风，绑定后立即在左侧 3D 预览中生效；不会读取或保存 Microsoft 令牌。</div>
+  </form>`;
+}
+
 function methodPaneHtml() {
   const m = state.settings.method || 'offline';
   if (m === 'yggdrasil') {
@@ -346,27 +361,27 @@ function methodPaneHtml() {
     if (appInfo.platform === 'android') {
       return `<div class="method-pane">
         <div class="pane-head"><strong>Microsoft 正版账户</strong><span class="chip green">官方启动器</span></div>
-        <div class="alert warn">${icon('info')}<div>Horizon 官方没有 Android 客户端，Android 版无法打开 Microsoft 登录或启动正版游戏。请使用 macOS / Windows 桌面版。</div></div>
-        <div class="field-hint mt-8">在桌面版中，Microsoft 登录由 Horizon 官方启动器完成，HMD Launcher 不保存 Microsoft 令牌。</div>
+        <div class="alert warn">${icon('info')}<div>Horizon 官方没有 Android 客户端，Android 版无法启动正版游戏；但可以绑定正版账号 ID 获取皮肤与披风并用于 3D 预览。</div></div>
+        ${officialBindFormHtml()}
       </div>`;
     }
     if (appInfo.platform === 'macos') {
       return `<div class="pane-head"><strong>Microsoft 正版账户</strong><span class="chip green">官方启动器</span></div>
         <div class="method-pane">
-          <div class="alert info" style="margin-bottom:10px">${icon('info')}<div>正版登录由 Horizon 官方启动器完成，HMD Launcher 不保存 Microsoft 令牌；账户仅作为占位，启动时会自动调用官方启动器的 <span class="mono">play</span> 命令。</div></div>
+          <div class="alert info" style="margin-bottom:10px">${icon('info')}<div>正版登录由 Horizon 官方启动器完成，HMD Launcher 不保存 Microsoft 令牌；启动时会自动调用官方启动器的 <span class="mono">play</span> 命令。</div></div>
           <div class="detail-row"><span class="k">官方启动器版本</span><span class="v">Horizon Launcher ${LATEST_LAUNCHER_VERSION}</span></div>
           <div class="detail-row"><span class="k">系统要求</span><span class="v">macOS 12+ · Intel x64 / Apple Silicon</span></div>
           <div class="btn-row mt-12">
-            <button class="btn btn-primary" id="btnOfficialAccount">${icon('shield')}添加正版账户占位</button>
-            <button class="btn" id="btnOpenOfficial">${icon('external')}打开官方启动器登录</button>
+            <button class="btn btn-small" id="btnOfficialAccount">${icon('shield')}添加正版账户占位</button>
+            <button class="btn btn-small" id="btnOpenOfficial">${icon('external')}打开官方启动器登录</button>
           </div>
-          <div class="field-hint mt-8">推荐流程：点“打开官方启动器登录” → 在官方启动器中完成 Microsoft 登录 → 回到 HMD 点右下角启动（或直接在官方启动器内启动）。</div>
+          ${officialBindFormHtml()}
         </div>`;
     }
     return `<div class="method-pane">
       <div class="pane-head"><strong>Microsoft 正版账户</strong><span class="chip green">官方启动器</span></div>
-      <div class="alert info">${icon('info')}<div>网页预览模式无法调用本地 Horizon 官方启动器。Windows / macOS 版可通过官方启动器完成 Microsoft 登录。</div></div>
-      <div class="btn-row mt-12"><button class="btn" data-external="https://playhorizon.dev/download">${icon('external')}打开 Horizon 官方下载页</button></div>
+      <div class="alert info">${icon('info')}<div>网页预览模式无法调用本地 Horizon 官方启动器；可以直接绑定正版账号 ID 获取皮肤与披风并在 3D 预览中查看。</div></div>
+      ${officialBindFormHtml()}
     </div>`;
   }
   return `<form id="offlineForm" class="method-pane" autocomplete="off">
@@ -397,17 +412,18 @@ function accountHeroHtml(acc) {
   const sk = accountSkin(acc);
   const avatar = avatarOf(acc, sk);
   const isOfficial = acc.kind === 'official';
+  const officialBound = isOfficial && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(acc.uuid || ''));
   const sub = isOfficial
-    ? '由 Horizon 官方启动器管理 Microsoft 登录与正版验证'
+    ? (officialBound ? '已绑定正版账号 ID · Microsoft 登录与正版验证由 Horizon 官方启动器完成' : '由 Horizon 官方启动器管理 Microsoft 登录与正版验证 · 可绑定正版 ID 获取皮肤与披风')
     : acc.kind === 'yggdrasil'
       ? `认证服务器：${esc(acc.server || DEFAULT_YGG_SERVER)}`
       : '离线账户 · 本地生成 UUID';
   return `<div class="card acc-hero">
     <img class="avatar big" src="${esc(avatar)}" alt="" />
     <div class="grow">
-      <div class="acc-hero-name">${esc(acc.name)}<span class="chip ${kindChipClass(acc.kind)}">${esc(kindLabel(acc.kind))}</span><span class="chip">${acc.skinModel === 'slim' ? '纤细' : '经典'}</span></div>
+      <div class="acc-hero-name">${esc(acc.name)}<span class="chip ${kindChipClass(acc.kind)}">${esc(kindLabel(acc.kind))}</span><span class="chip">${acc.skinModel === 'slim' ? '纤细' : '经典'}</span>${officialBound ? '<span class="chip cyan">正版 ID 已绑定</span>' : ''}</div>
       <div class="acc-hero-sub">${sub}</div>
-      ${isOfficial ? '' : `<div class="uuid-line">UUID: ${esc(acc.uuid || '')}</div>`}
+      ${isOfficial && !officialBound ? '' : `<div class="uuid-line">UUID: ${esc(acc.uuid || '')}</div>`}
     </div>
     <div class="acc-hero-actions">
       ${acc.kind === 'yggdrasil' ? `<button class="btn btn-small" id="btnRefreshSkin">${icon('refresh')}刷新皮肤</button>` : ''}
@@ -444,9 +460,17 @@ function skinManagerHtml(acc) {
   const sk = accountSkin(acc);
   const model = sk.model;
   if (acc.kind === 'official') {
+    const bound = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(acc.uuid || ''));
     return `<div class="card card-pad">
       <div class="card-head"><h3 class="card-title"><span class="dot"></span>皮肤与外观</h3><span class="card-hint">Microsoft 正版</span></div>
-      <div class="alert info">${icon('info')}<div>正版账户的皮肤与披风由 Microsoft 账户管理，HMD Launcher 不会覆盖。左侧 3D 预览显示的是当前占位模型；正式皮肤会在官方启动器启动游戏时读取。</div></div>
+      ${bound
+        ? `<div class="detail-row"><span class="k">正版 ID</span><span class="v">${esc(acc.name)}</span></div>
+           <div class="detail-row"><span class="k">UUID</span><span class="v mono">${esc(acc.uuid)}</span></div>
+           <div class="detail-row"><span class="k">皮肤</span><span class="v">${sk.skinDataUrl && acc.customSkin ? '已从 Mojang 公开档案加载' : (acc.skinDataUrl ? '默认 / 已缓存皮肤' : '未获取')}</span></div>
+           <div class="detail-row"><span class="k">披风</span><span class="v">${sk.capeDataUrl ? '已加载，左侧 3D 预览可见' : '该账号未设置披风或未获取'}</span></div>
+           <div class="btn-row mt-12"><button class="btn btn-small" id="btnRefreshOfficialSkin" type="button">${icon('refresh')}刷新正版皮肤与披风</button></div>
+           <div class="field-hint mt-8">皮肤 / 披风来自 Mojang 公开档案，只保存在本机；正版启动与登录仍由 Horizon 官方启动器完成。</div>`
+        : `<div class="alert info">${icon('info')}<div>在左侧“正版”页输入你的正版账号 ID（Minecraft Java 版游戏名或 UUID），即可获取正版皮肤与披风并在左侧 3D 预览中生效。</div></div>`}
     </div>`;
   }
   const themes = SKIN_THEMES.map((t) => `<button class="skin-chip ${!acc.customSkin && (acc.skinTheme || 'hmd') === t.id ? 'active' : ''}" data-skin-theme="${t.id}" title="默认主题：${esc(t.name)}"><img src="${esc(presetAvatar(model, t.id))}" alt="${esc(t.name)}" /></button>`).join('');
@@ -570,7 +594,7 @@ function renderSettings() {
         <h1 class="page-title">设置</h1>
         <div class="page-sub">启动参数、下载镜像与本地数据 · 修改会自动保存</div>
       </div>
-      <div class="head-actions"><span class="chip cyan">v1.2.0</span></div>
+      <div class="head-actions"><span class="chip cyan">v1.2.1</span></div>
     </div>
     <div class="settings-grid">
       <section class="card">
@@ -622,7 +646,7 @@ function renderSettings() {
         <div class="about-box">
           <div class="about-logo"><img src="icon.png" alt="HMD Launcher" /></div>
           <div class="about-name">HMD Launcher</div>
-          <div class="about-version">v1.2.0 · Windows / macOS / Android · GPL-3.0</div>
+          <div class="about-version">v1.2.1 · Windows / macOS / Android · GPL-3.0</div>
           <div class="about-links">
             <button class="btn btn-small" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon('external')}GitHub 仓库</button>
             <button class="btn btn-small" data-external="https://space.bilibili.com/585915065/">${icon('external')}B站主页</button>
@@ -635,7 +659,7 @@ function renderSettings() {
       </section>
 
       <section class="card">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>平台说明</h3><span class="card-hint">v1.2.0</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>平台说明</h3><span class="card-hint">v1.2.1</span></div>
         <div class="alert info" style="margin-bottom:9px">${icon('info')}<div>${esc(envNoteHtml())}</div></div>
         <div class="detail-row"><span class="k">Windows</span><span class="v">单文件 exe · 无边框标题栏 · LittleSkin / 离线 / 正版官方启动器</span></div>
         <div class="detail-row"><span class="k">macOS</span><span class="v">Intel x64 / Apple Silicon arm64 · 官方启动器 0.2.140</span></div>
@@ -809,6 +833,17 @@ function bindAccounts() {
   // official buttons
   view.querySelector('#btnOfficialAccount')?.addEventListener('click', addOfficialAccount);
   view.querySelectorAll('#btnOpenOfficial, #btnOpenOfficial2').forEach((b) => b.addEventListener('click', () => openOfficialLauncher()));
+  const officialIdInput = view.querySelector('#officialId');
+  officialIdInput?.addEventListener('input', () => { loginForm.officialId = officialIdInput.value; });
+  view.querySelector('#officialForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (loginForm.officialBusy) return;
+    await bindOfficialProfile(loginForm.officialId);
+  });
+  view.querySelector('#btnRefreshOfficialSkin')?.addEventListener('click', async () => {
+    const a = currentAccount();
+    if (a?.kind === 'official') await bindOfficialProfile(a.uuid || a.name);
+  });
   view.querySelector('#btnRefreshEnv')?.addEventListener('click', () => refreshEnv(true));
 
   // current account actions
@@ -953,7 +988,7 @@ async function handleCapeFile(file) {
 
 function addOfficialAccount() {
   if (native.platform !== 'macos') {
-    toast('正版账户（官方启动器）仅在 macOS 版可用', 'info', 3000);
+    toast('正版账户占位仅用于 macOS 官方启动器', 'info', 3000);
     return;
   }
   let acc = state.accounts.find((a) => a.kind === 'official');
@@ -961,18 +996,68 @@ function addOfficialAccount() {
     const preset = presetSkin('classic', 'violet');
     acc = {
       id: 'official-microsoft', kind: 'official', name: 'Microsoft 正版',
-      uuid: '由 Horizon 官方启动器管理', skinModel: 'classic', skinTheme: 'violet',
+      uuid: '', skinModel: 'classic', skinTheme: 'violet',
       customSkin: false, skinDataUrl: preset.skin, avatarDataUrl: preset.avatar,
       capeDataUrl: '', createdAt: Date.now(), official: true,
     };
     upsertAccount(acc, true);
-    toast('已添加正版账户占位，启动时将调用官方启动器', 'success', 3600);
+    toast('已添加正版账户占位，绑定正版 ID 后可获取皮肤与披风', 'success', 3600);
   } else {
     selectAccount(acc.id);
     toast('已切换为正版账户占位', 'info', 2000);
   }
   updateSettings({ method: 'official' });
   render({ keepScroll: true });
+}
+
+async function bindOfficialProfile(idRaw) {
+  if (loginForm.officialBusy) return;
+  const id = String(idRaw || '').trim();
+  if (!id) {
+    loginForm.officialError = '请输入正版账号 ID（游戏名或 UUID）';
+    render({ keepScroll: true });
+    return;
+  }
+  loginForm.officialBusy = true;
+  loginForm.officialError = '';
+  render({ keepScroll: true });
+  try {
+    const profile = await fetchOfficialProfile(id);
+    let acc = state.accounts.find((a) => a.kind === 'official');
+    const preset = presetSkin(profile.slim ? 'slim' : 'classic', acc?.skinTheme || 'violet');
+    const skinDataUrl = profile.skinDataUrl || acc?.skinDataUrl || preset.skin;
+    const avatarDataUrl = profile.avatarDataUrl || acc?.avatarDataUrl || preset.avatar;
+    const next = {
+      ...(acc || {}),
+      id: acc?.id || 'official-microsoft',
+      kind: 'official',
+      name: profile.name,
+      uuid: profile.uuid,
+      skinModel: profile.slim ? 'slim' : 'classic',
+      skinDataUrl,
+      avatarDataUrl,
+      capeDataUrl: profile.capeDataUrl || '',
+      customSkin: !!profile.skinDataUrl,
+      official: true,
+      officialBound: true,
+      updatedAt: Date.now(),
+      createdAt: acc?.createdAt || Date.now(),
+    };
+    upsertAccount(next, true);
+    updateSettings({ method: 'official' });
+    loginForm.officialId = profile.name;
+    loginForm.officialError = '';
+    const tip = profile.skinDataUrl
+      ? `已绑定正版 ID：${profile.name}${profile.capeDataUrl ? ' · 皮肤与披风已加载' : ' · 皮肤已加载（未设置披风）'}`
+      : `已绑定正版 ID：${profile.name} · 未获取到皮肤`;
+    toast(tip + '，3D 预览已更新', 'success', 3600);
+  } catch (e) {
+    loginForm.officialError = e?.message || '获取正版皮肤与披风失败';
+    toast(loginForm.officialError, 'error', 4200);
+  } finally {
+    loginForm.officialBusy = false;
+    render({ keepScroll: true });
+  }
 }
 
 async function openOfficialLauncher() {
@@ -1138,7 +1223,7 @@ async function doLaunch() {
         horizonPath: state.settings.horizonPath || '',
       },
       platform: appInfo.platform,
-      appVersion: '1.2.0',
+      appVersion: '1.2.1',
     };
     launchStatus = launchAcc.kind === 'official' ? '正在调用 Horizon 官方启动器…' : '正在启动 Horizon…';
     updateLaunchDock();
@@ -1332,7 +1417,7 @@ async function boot() {
   try { await initPresetSkins(); } catch (e) { console.error('initPresetSkins', e); }
   try { appInfo = await native.info(); } catch { /* fallback */ }
   appInfo.platform = appInfo.platform || PLATFORM;
-  appInfo.version = '1.2.0';
+  appInfo.version = '1.2.1';
 
   document.body.classList.add('platform-' + appInfo.platform);
   document.body.classList.toggle('desktop-electron', !!native.isElectron);

@@ -134,11 +134,11 @@ export const native = {
     if (android) {
       const d = callAndroidSync('deviceInfo') || {};
       return {
-        platform: 'android', arch: d.arch || 'arm64', version: '1.2.0',
+        platform: 'android', arch: d.arch || 'arm64', version: '1.2.1',
         dataDir: '应用私有存储 / 公共下载目录', device: d.model || 'Android', sdk: d.sdk || 0,
       };
     }
-    return { platform: 'web', arch: 'x64', version: '1.2.0', dataDir: '浏览器本地存储（预览模式）', device: navigator.userAgent || '浏览器' };
+    return { platform: 'web', arch: 'x64', version: '1.2.1', dataDir: '浏览器本地存储（预览模式）', device: navigator.userAgent || '浏览器' };
   },
   async httpText(method, url, headers = {}, body = null, timeoutMs = 30000) {
     if (electron) {

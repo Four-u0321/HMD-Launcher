@@ -35,7 +35,10 @@ internal sealed class Account
         AccountKind.Yggdrasil => "第三方账户（Yggdrasil）",
         _ => "正版账户（官方启动器）",
     };
-    [JsonIgnore] public string UuidDashed => string.IsNullOrWhiteSpace(Uuid) ? "由官方启动器管理" : OfflineUuid.Dash(Uuid);
+    [JsonIgnore] public bool OfficialBound =>
+        Kind == AccountKind.Official && !string.IsNullOrWhiteSpace(Uuid) &&
+        new string(Uuid.Where(Uri.IsHexDigit).ToArray()).Length == 32;
+    [JsonIgnore] public string UuidDashed => string.IsNullOrWhiteSpace(Uuid) ? "未绑定正版 ID" : OfflineUuid.Dash(Uuid);
 }
 
 internal sealed class AppSettings

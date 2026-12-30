@@ -29,6 +29,8 @@ internal sealed class SkinPreviewControl : Control
     private readonly List<Face> _overlayFaces = new();
     private readonly System.Windows.Forms.Timer _timer;
     private Bitmap _skin;
+    private Bitmap? _cape;
+    private Face? _capeFace;
     private bool _legacy;
     private bool _slim;
     private float _yaw = -0.46f;
@@ -69,6 +71,15 @@ internal sealed class SkinPreviewControl : Control
         Invalidate();
     }
 
+    public void SetCape(string? capePath)
+    {
+        var next = LoadCape(capePath);
+        _cape?.Dispose();
+        _cape = next;
+        BuildModel();
+        Invalidate();
+    }
+
     public void SetAutoRotate(bool enabled)
     {
         _autoRotate = enabled;
@@ -94,6 +105,8 @@ internal sealed class SkinPreviewControl : Control
             _timer.Stop();
             _timer.Dispose();
             _skin.Dispose();
+            _cape?.Dispose();
+            _cape = null;
         }
         base.Dispose(disposing);
     }
@@ -187,6 +200,19 @@ internal sealed class SkinPreviewControl : Control
         return BuildDefaultSkin();
     }
 
+    private static Bitmap? LoadCape(string? path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var src = new Bitmap(fs);
+            if (src.Width != 64 || src.Height != 32) return null;
+            return new Bitmap(src);
+        }
+        catch { return null; }
+    }
+
     private static Bitmap BuildDefaultSkin()
     {
         var bmp = new Bitmap(64, 64, PixelFormat.Format32bppArgb);
@@ -264,6 +290,7 @@ internal sealed class SkinPreviewControl : Control
     {
         _baseFaces.Clear();
         _overlayFaces.Clear();
+        _capeFace = null;
 
         // 头部：8×8×8，中心 y=12
         AddBox(new Vec3(0, 12, 0), 8, 8, 8, 0, 0, false, false, 0);
@@ -299,6 +326,22 @@ internal sealed class SkinPreviewControl : Control
             AddBox(new Vec3(2, -10, 0), 4, 12, 4, 0, 48, false, true, 0.28f);
             AddBox(new Vec3(-2, -10, 0), 4, 12, 4, 0, 16, false, false, 0);
             AddBox(new Vec3(-2, -10, 0), 4, 12, 4, 0, 32, false, true, 0.28f);
+        }
+
+        // 披风：10×16 贴图（64×32 披风 PNG 左上区域），挂在肩后并垂到脚踝上方。
+        // 从背面看时 +X 在观察者左侧，因此贴图左上角对应 +X。
+        if (_cape is not null)
+        {
+            _capeFace = new Face
+            {
+                P0 = new Vec3(5f, 8.2f, -2.65f),
+                P1 = new Vec3(-5f, 8.2f, -2.65f),
+                P2 = new Vec3(5f, -7.8f, -2.65f),
+                P3 = new Vec3(-5f, -7.8f, -2.65f),
+                Normal = new Vec3(0, 0, -1),
+                Src = new Rectangle(0, 0, 10, 16),
+                Mirror = false,
+            };
         }
     }
 
@@ -459,10 +502,12 @@ internal sealed class SkinPreviewControl : Control
 
     private void DrawAllFaces(Graphics g, float cx, float cy, float scale, Vec3 light)
     {
-        var drawList = new List<(Face Face, float Depth, PointF[] Pts)>(_baseFaces.Count + _overlayFaces.Count);
+        var drawList = new List<(Face Face, float Depth, PointF[] Pts, Bitmap Texture)>(
+            _baseFaces.Count + _overlayFaces.Count + 1);
 
-        void Collect(List<Face> faces)
+        void Collect(List<Face> faces, Bitmap? texture = null)
         {
+            var tex = texture ?? _skin;
             foreach (var f in faces)
             {
                 var tNormal = Transform(f.Normal);
@@ -476,17 +521,19 @@ internal sealed class SkinPreviewControl : Control
                 if (f.Mirror)
                 {
                     // 镜像贴图：图像左上对应几何右上，左下对应几何右下
-                    drawList.Add((f, depth, new[] { p1, p0, p3 }));
+                    drawList.Add((f, depth, new[] { p1, p0, p3 }, tex));
                 }
                 else
                 {
-                    drawList.Add((f, depth, new[] { p0, p1, p2 }));
+                    drawList.Add((f, depth, new[] { p0, p1, p2 }, tex));
                 }
             }
         }
 
         Collect(_baseFaces);
         Collect(_overlayFaces);
+        if (_capeFace is not null && _cape is not null)
+            Collect(new List<Face> { _capeFace }, _cape);
         drawList.Sort((a, b) => a.Depth.CompareTo(b.Depth)); // 远 → 近
 
         using var attrs = new ImageAttributes();
@@ -505,7 +552,7 @@ internal sealed class SkinPreviewControl : Control
             attrs.SetColorMatrix(cm);
             try
             {
-                g.DrawImage(_skin, item.Pts, f.Src, GraphicsUnit.Pixel, attrs);
+                g.DrawImage(item.Texture, item.Pts, f.Src, GraphicsUnit.Pixel, attrs);
             }
             catch { continue; }
         }

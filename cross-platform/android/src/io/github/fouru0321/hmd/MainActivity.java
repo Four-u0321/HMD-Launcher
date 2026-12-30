@@ -41,12 +41,12 @@ import java.util.Iterator;
 import java.util.Locale;
 
 /**
- * HMD Launcher v1.2.0 — Android 版（账户 / 3D 皮肤 / hmod / 往期版本下载管理伴侣）。
+ * HMD Launcher v1.2.1 — Android 版（账户 / 3D 皮肤 / hmod / 往期版本下载管理伴侣）。
  * Horizon 官方没有 Android 客户端，因此本 Activity 只提供 WebView 界面与原生网络/下载能力，不伪造游戏启动。
  */
 public class MainActivity extends Activity {
     private static final String HOME_URL = "file:///android_asset/web/index.html";
-    private static final String UA = "HMDLauncher/1.2.0 (Android)";
+    private static final String UA = "HMDLauncher/1.2.1 (Android)";
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
     private static final int MAX_TEXT_BYTES = 8 * 1024 * 1024;
