@@ -6,11 +6,14 @@
 - 作者：**否儿哟**
 - B站主页：<https://space.bilibili.com/585915065/>
 - 粉丝群：**1070539712**
-- 当前版本：**v1.1.0**（顶部导航与 3D 皮肤预览、hmod 搜索下载、往期版本下载，Windows 7 兼容）
+- 当前版本：**v1.2.0**（Windows 无边框圆角窗口 + macOS Electron 版；Android 版本轮暂不编译 APK；Windows 7 兼容）
 - 许可证：MIT（HMD 自身代码；第三方声明见 [NOTICE](NOTICE)）
 - 性质：**非官方粉丝作品**，与 Horizon 官方、Mojang Studios、Microsoft 均无关联
 
+> **v1.2.0 更新摘要**：Windows 版去掉系统黑色标题栏并新增圆角窗口处理（DWM 原生圆角 + GDI Region 回退）；下载安装页重新排版，独立子页签卡片行，说明文字不再遮挡页签 / 按钮，hmod 状态栏与按钮分离；全新紫蓝青渐变 H 图标；界面配色与顶部导航 / 左侧 3D 皮肤预览 / 右下启动坞布局与 macOS、Android 共享 UI 统一；macOS Electron 版（Intel x64 + Apple Silicon arm64）重新打包并同步新图标；Android 版本轮按要求暂不编译 APK。完整说明见 [docs/release-notes-v1.2.0.md](docs/release-notes-v1.2.0.md)。
+
 > 仓库地址：<https://github.com/Four-u0321/HMD-Launcher>（仓库名 `HMD-Launcher`）。  
+> 发布到 GitHub 的完整步骤见 [docs/GitHub发布步骤.md](docs/GitHub发布步骤.md)。
 
 ---
 

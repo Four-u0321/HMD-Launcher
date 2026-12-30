@@ -8,6 +8,16 @@ param(
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
 
+# 若仓库中以 base64 文本保存了新版图标资源，先还原为二进制（Windows 构建需要）
+foreach ($asset in @("app.ico", "app.png")) {
+    $b64 = Join-Path $PSScriptRoot "src\$asset.b64"
+    $dst = Join-Path $PSScriptRoot "src\$asset"
+    if (Test-Path -LiteralPath $b64) {
+        $text = (Get-Content -Raw -LiteralPath $b64).Trim()
+        [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String($text))
+    }
+}
+
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     Write-Error "未找到 dotnet 命令，请先安装 .NET 6 SDK（6.0.4xx）。"
     exit 1

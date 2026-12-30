@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b12" />
+  <title>HMD Launcher v1.2.0</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar" id="topbar">
+      <div class="brand no-drag" data-action="go-home" role="button" tabindex="0">
+        <div class="brand-tile" aria-hidden="true"><img src="icon.png" alt="" /></div>
+        <div class="brand-text">
+          <div class="brand-row"><span class="brand-name">HMD</span><span class="brand-launcher">Launcher</span><span class="brand-ver" id="brandVer">v1.2.0</span></div>
+          <span class="brand-sub">第三方开源 Horizon 启动器</span>
+        </div>
+      </div>
+      <nav class="topnav no-drag" id="topnav" aria-label="主导航">
+        <button class="nav-btn" data-nav="home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>首页</span>
+        </button>
+        <button class="nav-btn" data-nav="accounts">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span>账户与皮肤</span>
+        </button>
+        <button class="nav-btn" data-nav="download">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4.5-4.5M12 14l-4.5-4.5M4 19h16"/></svg><span>下载安装</span>
+        </button>
+        <button class="nav-btn" data-nav="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.5-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.5 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.5 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.5-2-1.5c.1-.4.1-.8.1-1.2Z"/></svg><span>设置</span>
+        </button>
+      </nav>
+      <div class="topmeta no-drag">
+        <button class="author-link" data-external="https://space.bilibili.com/585915065/">作者：否儿哟 · B站主页 ↗</button>
+        <span class="fans">粉丝群：1070539712</span>
+      </div>
+      <div class="winctl no-drag" id="winctl">
+        <button data-win="minimize" aria-label="最小化" title="最小化">—</button>
+        <button data-win="close" class="close" aria-label="关闭" title="关闭">✕</button>
+      </div>
+    </header>
+    <main id="view" class="view" tabindex="-1"></main>
+    <div id="launchDock"></div>
+    <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+    <div id="modalRoot"></div>
+  </div>
+  <script src="app.bundle.js"></script>
+</body>
+</html>

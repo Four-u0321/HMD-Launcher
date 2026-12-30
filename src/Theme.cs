@@ -5,18 +5,18 @@ namespace HMDLauncher;
 
 internal static class Theme
 {
-    public static readonly Color Bg = Color.FromArgb(13, 16, 23);
-    public static readonly Color Panel = Color.FromArgb(20, 25, 35);
-    public static readonly Color Panel2 = Color.FromArgb(26, 32, 45);
-    public static readonly Color Border = Color.FromArgb(43, 52, 69);
-    public static readonly Color Input = Color.FromArgb(15, 19, 28);
-    public static readonly Color Text = Color.FromArgb(233, 238, 247);
-    public static readonly Color Muted = Color.FromArgb(139, 152, 172);
+    public static readonly Color Bg = Color.FromArgb(7, 11, 18);
+    public static readonly Color Panel = Color.FromArgb(15, 24, 41);
+    public static readonly Color Panel2 = Color.FromArgb(19, 31, 53);
+    public static readonly Color Border = Color.FromArgb(29, 44, 71);
+    public static readonly Color Input = Color.FromArgb(8, 14, 25);
+    public static readonly Color Text = Color.FromArgb(238, 243, 251);
+    public static readonly Color Muted = Color.FromArgb(134, 152, 182);
     public static readonly Color Accent = Color.FromArgb(124, 92, 255);
-    public static readonly Color Accent2 = Color.FromArgb(34, 211, 238);
-    public static readonly Color Success = Color.FromArgb(63, 185, 128);
-    public static readonly Color Danger = Color.FromArgb(248, 81, 73);
-    public static readonly Color Warn = Color.FromArgb(210, 153, 34);
+    public static readonly Color Accent2 = Color.FromArgb(57, 198, 255);
+    public static readonly Color Success = Color.FromArgb(53, 214, 160);
+    public static readonly Color Danger = Color.FromArgb(255, 107, 122);
+    public static readonly Color Warn = Color.FromArgb(255, 191, 90);
 
     /// <summary>UI 字体族：Win8+ 优先 Microsoft YaHei UI，Windows 7 回退到 Microsoft YaHei（微软雅黑）。</summary>
     public static readonly string UiFamily = PickFamily("Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", "Microsoft Sans Serif");

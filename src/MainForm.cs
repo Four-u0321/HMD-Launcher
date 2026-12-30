@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Drawing.Drawing2D;
 using System.Text;
 using System.Windows.Forms;
@@ -9,10 +10,11 @@ namespace HMDLauncher;
 internal sealed partial class MainForm : Form
 {
     private const string BiliUrl = "https://space.bilibili.com/585915065/";
-    private const string ProjectVersion = "1.1.0";
+    private const string ProjectVersion = "1.2.0";
 
     private readonly AppSettings _settings;
     private readonly List<Account> _accounts;
+    private readonly Bitmap? _brandBitmap = LoadBrandBitmap();
     private Account? _runningGameAccount;
 
     private readonly Panel _pageHost = new();
@@ -87,8 +89,9 @@ internal sealed partial class MainForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         ClientSize = new Size(1212, 780);
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedSingle;
+        FormBorderStyle = FormBorderStyle.None;
         MaximizeBox = false;
+        MinimizeBox = true;
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = Theme.FontUi;
@@ -128,6 +131,61 @@ internal sealed partial class MainForm : Form
         FormClosing += OnFormClosing;
     }
 
+    // ---------- 圆角无边框窗口 ----------
+    private const int WINDOW_CORNER_RADIUS = 18;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ClassStyle |= 0x20000; // CS_DROPSHADOW：无边框窗口保留系统投影
+            try
+            {
+                // 与 Android 界面一致的圆角卡片观感；高 DPI 下同样生效
+                var ver = Environment.OSVersion.Version;
+                if (ver.Major > 10 || (ver.Major == 10 && ver.Build >= 22000))
+                    cp.ExStyle &= ~0x00000080; // WS_EX_TOOLWINDOW 关闭，保留任务栏图标
+            }
+            catch { }
+            return cp;
+        }
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        try
+        {
+            int pref = 2; // DWMWCP_ROUND：Windows 11 原生圆角 + 抗锯齿
+            DwmSetWindowAttribute(Handle, 33, ref pref, sizeof(int));
+        }
+        catch { }
+        ApplyRoundedRegion();
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        ApplyRoundedRegion();
+    }
+
+    private void ApplyRoundedRegion()
+    {
+        if (Width <= 0 || Height <= 0) return;
+        try
+        {
+            using var path = Theme.RoundRect(new RectangleF(0, 0, Width, Height), WINDOW_CORNER_RADIUS);
+            var old = Region;
+            Region = new Region(path);
+            old?.Dispose();
+        }
+        catch { }
+    }
+
     // ---------- 顶部菜单栏 ----------
     private void BuildTopBar()
     {
@@ -135,6 +193,10 @@ internal sealed partial class MainForm : Form
         {
             Bounds = new Rectangle(0, 0, ClientSize.Width, 64),
             BackColor = Color.FromArgb(10, 14, 22),
+        };
+        top.MouseDown += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left) BeginWindowDrag();
         };
         top.Paint += (_, e) =>
         {
@@ -144,15 +206,24 @@ internal sealed partial class MainForm : Form
                        Color.FromArgb(10, 14, 22), Color.FromArgb(15, 20, 33), LinearGradientMode.Horizontal))
                 g.FillRectangle(bg, top.ClientRectangle);
 
-            // brand tile
-            var tile = new RectangleF(16, 14, 36, 36);
-            using (var path = Theme.RoundRect(tile, 11f))
-            using (var b = new LinearGradientBrush(tile, Theme.Accent, Theme.Accent2, LinearGradientMode.ForwardDiagonal))
+            // brand icon：使用与 Android / macOS 相同的新版 HMD 图标
+            if (_brandBitmap is not null)
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.DrawImage(_brandBitmap, new RectangleF(15, 13, 38, 38));
+            }
+            else
+            {
+                var tile = new RectangleF(16, 14, 36, 36);
+                using var path = Theme.RoundRect(tile, 11f);
+                using var b = new LinearGradientBrush(tile, Theme.Accent, Theme.Accent2, LinearGradientMode.ForwardDiagonal);
                 g.FillPath(b, path);
-            using (var f = new Font(Theme.UiFamily, 13f, FontStyle.Bold))
-            using (var tb = new SolidBrush(Color.White))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                using var f = new Font(Theme.UiFamily, 13f, FontStyle.Bold);
+                using var tb = new SolidBrush(Color.White);
+                using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
                 g.DrawString("H", f, tb, tile, sf);
+            }
 
             using (var f1 = new Font(Theme.UiFamily, 13.5f, FontStyle.Bold))
             using (var b1 = new SolidBrush(Theme.Text))
@@ -169,7 +240,7 @@ internal sealed partial class MainForm : Form
         };
         Controls.Add(top);
 
-        var names = new[] { "首页", "账户", "下载安装", "设置" };
+        var names = new[] { "首页", "账户与皮肤", "下载安装", "设置" };
         for (int i = 0; i < names.Length; i++)
         {
             int index = i;
@@ -192,7 +263,7 @@ internal sealed partial class MainForm : Form
             LinkBehavior = LinkBehavior.HoverUnderline,
             BackColor = Color.Transparent,
             TextAlign = ContentAlignment.MiddleRight,
-            Bounds = new Rectangle(950, 13, 242, 20),
+            Bounds = new Rectangle(836, 13, 270, 20),
         };
         lblAuthor.LinkClicked += (_, _) => OpenUrl(BiliUrl);
         top.Controls.Add(lblAuthor);
@@ -204,9 +275,55 @@ internal sealed partial class MainForm : Form
             ForeColor = Color.FromArgb(112, 126, 150),
             BackColor = Color.Transparent,
             TextAlign = ContentAlignment.MiddleRight,
-            Bounds = new Rectangle(950, 34, 242, 18),
+            Bounds = new Rectangle(836, 34, 270, 18),
         };
         top.Controls.Add(lblFans);
+
+        // 无边框窗口：自绘最小化 / 关闭按钮（顶栏空白处可拖动窗口）
+        AddWindowButton(top, "—", new Rectangle(1120, 16, 38, 32), false, (_, _) => WindowState = FormWindowState.Minimized);
+        AddWindowButton(top, "✕", new Rectangle(1164, 16, 38, 32), true, (_, _) => Close());
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
+
+    private void BeginWindowDrag()
+    {
+        const int WM_NCLBUTTONDOWN = 0xA1;
+        const int HT_CAPTION = 0x2;
+        ReleaseCapture();
+        SendMessage(Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
+    }
+
+    private static void AddWindowButton(Panel top, string glyph, Rectangle bounds, bool isClose, EventHandler onClick)
+    {
+        var btn = new Label
+        {
+            Text = glyph,
+            Font = new Font(Theme.UiFamily, isClose ? 10.5f : 12f, FontStyle.Regular),
+            ForeColor = Color.FromArgb(154, 166, 186),
+            BackColor = Color.Transparent,
+            TextAlign = ContentAlignment.MiddleCenter,
+            AutoSize = false,
+            Bounds = bounds,
+            Cursor = Cursors.Hand,
+        };
+        btn.MouseEnter += (_, _) =>
+        {
+            btn.BackColor = isClose ? Color.FromArgb(196, 62, 74) : Color.FromArgb(38, 48, 68);
+            btn.ForeColor = Color.White;
+        };
+        btn.MouseLeave += (_, _) =>
+        {
+            btn.BackColor = Color.Transparent;
+            btn.ForeColor = Color.FromArgb(154, 166, 186);
+        };
+        btn.Click += onClick;
+        top.Controls.Add(btn);
+        btn.BringToFront();
     }
 
     // ---------- 左侧：登录方式 ----------
@@ -1391,7 +1508,7 @@ internal sealed partial class MainForm : Form
         });
     }
 
-    private static void AddPageHeader(Panel page, string title, string subtitle)
+    private static void AddPageHeader(Panel page, string title, string subtitle, int rightReserve = 0)
     {
         page.Controls.Add(new Label
         {
@@ -1402,14 +1519,17 @@ internal sealed partial class MainForm : Form
             AutoSize = true,
             Location = new Point(22, 0),
         });
+        // 固定宽度 + 单行省略：标题下方说明文字再长也不会盖住右侧按钮 / 页签
+        int subWidth = Math.Max(160, Math.Max(page.ClientSize.Width, 848) - 24 - 10 - rightReserve);
         page.Controls.Add(new Label
         {
             Text = subtitle,
             Font = Theme.FontSmall,
             ForeColor = Theme.Muted,
             BackColor = Color.Transparent,
-            AutoSize = true,
-            Location = new Point(24, 33),
+            AutoSize = false,
+            AutoEllipsis = true,
+            Bounds = new Rectangle(24, 33, subWidth, 22),
         });
     }
 
@@ -1461,6 +1581,35 @@ internal sealed partial class MainForm : Form
         }
         panel.Controls.Add(box);
         return panel;
+    }
+
+    private static Bitmap? LoadBrandBitmap()
+    {
+        try
+        {
+            // 直接读取 PNG 资源，避免部分环境下 GDI+ 解析 PNG 压缩 ICO 失败而回退成旧版占位图标
+            using var stream = typeof(MainForm).Assembly.GetManifestResourceStream("HMDLauncher.app.png");
+            if (stream is not null)
+            {
+                using var ms = new MemoryStream();
+                stream.CopyTo(ms);
+                ms.Position = 0;
+                using var img = new Bitmap(ms);
+                return new Bitmap(img);
+            }
+        }
+        catch { }
+        try
+        {
+            using var stream = typeof(MainForm).Assembly.GetManifestResourceStream("HMDLauncher.app.ico");
+            if (stream is not null)
+            {
+                using var icon = new Icon(stream, new Size(256, 256));
+                return icon.ToBitmap();
+            }
+        }
+        catch { }
+        return null;
     }
 
     private static Icon? LoadAppIcon()

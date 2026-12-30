@@ -55,19 +55,19 @@ internal sealed partial class MainForm
         // 顶部子页面切换（一键安装 / hmod 搜索下载 / 往期版本下载）
         BuildDownloadTabBar(_pageDownload);
 
-        // 三个子页面共用 y=56 以下的内容区（848 × 546）
+        // 页签独立成卡片行（与 Android / macOS 端一致），内容区从 y=102 开始（848 × 500）
         var host = _dlInstallHost;
-        host.Bounds = new Rectangle(0, 56, 848, 546);
+        host.Bounds = new Rectangle(0, 102, 848, 500);
         host.BackColor = Theme.Bg;
         _pageDownload.Controls.Add(host);
 
         var modPanel = _dlModPanel;
-        modPanel.Bounds = new Rectangle(0, 56, 848, 546);
+        modPanel.Bounds = new Rectangle(0, 102, 848, 500);
         modPanel.BackColor = Theme.Bg;
         _pageDownload.Controls.Add(modPanel);
 
         var histPanel = _dlHistPanel;
-        histPanel.Bounds = new Rectangle(0, 56, 848, 546);
+        histPanel.Bounds = new Rectangle(0, 102, 848, 500);
         histPanel.BackColor = Theme.Bg;
         _pageDownload.Controls.Add(histPanel);
 
@@ -80,14 +80,14 @@ internal sealed partial class MainForm
     private void BuildInstallPanel(Panel host)
     {
         // Settings card
-        var card = MakeCard(8, 0, 832, 108);
+        var card = MakeCard(8, 0, 832, 104);
         host.Controls.Add(card);
-        card.Controls.Add(MakeLabel("安装目录", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 8, 120, 18));
-        var dirBox = MakeTextBoxPanel(_txtInstallRoot, 14, 28, 548, 34);
+        card.Controls.Add(MakeLabel("安装目录", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 6, 120, 18));
+        var dirBox = MakeTextBoxPanel(_txtInstallRoot, 14, 24, 548, 34);
         _txtInstallRoot.Text = _settings.InstallRoot;
         _txtInstallRoot.PlaceholderText = @"例如 F:\rustmc";
         card.Controls.Add(dirBox);
-        var btnBrowse = MakeSmallButton("浏览…", 566, 28, 84, 34);
+        var btnBrowse = MakeSmallButton("浏览…", 566, 24, 84, 34);
         btnBrowse.Click += (_, _) =>
         {
             using var dlg = new FolderBrowserDialog
@@ -100,7 +100,7 @@ internal sealed partial class MainForm
             if (dlg.ShowDialog(this) == DialogResult.OK) _txtInstallRoot.Text = dlg.SelectedPath;
         };
         card.Controls.Add(btnBrowse);
-        var btnOpenOfficial = MakeSmallButton("官方启动器", 654, 28, 162, 34);
+        var btnOpenOfficial = MakeSmallButton("官方启动器", 654, 24, 162, 34);
         _btnOpenOfficial = btnOpenOfficial;
         btnOpenOfficial.Click += (_, _) => OpenOfficialLauncher();
         card.Controls.Add(btnOpenOfficial);
@@ -109,7 +109,7 @@ internal sealed partial class MainForm
         {
             Text = "优先使用国内镜像下载",
             Checked = _settings.MirrorPreferred,
-            Bounds = new Rectangle(14, 70, 256, 28),
+            Bounds = new Rectangle(14, 64, 256, 28),
         };
         _chkMirrorDownload.CheckedChanged += (_, _) =>
         {
@@ -123,18 +123,18 @@ internal sealed partial class MainForm
         _lblTestSummaryDownload.Font = Theme.FontSmall;
         _lblTestSummaryDownload.ForeColor = Theme.Muted;
         _lblTestSummaryDownload.AutoEllipsis = true;
-        _lblTestSummaryDownload.SetBounds(282, 70, 360, 30);
+        _lblTestSummaryDownload.SetBounds(282, 64, 360, 32);
         _lblTestSummaryDownload.Text = "尚未测试 · 点右侧按钮测各线路延迟";
         card.Controls.Add(_lblTestSummaryDownload);
 
-        _btnTestDownload = MakeSmallButton("测试下载延迟", 654, 68, 162, 32);
+        _btnTestDownload = MakeSmallButton("测试下载延迟", 654, 62, 162, 32);
         _btnTestDownload.Click += async (_, _) => await RunDownloadLatencyTestAsync();
         card.Controls.Add(_btnTestDownload);
 
         // Steps card
-        var stepsCard = MakeCard(8, 116, 832, 180);
+        var stepsCard = MakeCard(8, 110, 832, 172);
         host.Controls.Add(stepsCard);
-        stepsCard.Controls.Add(MakeLabel("安装步骤", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 8, 200, 18));
+        stepsCard.Controls.Add(MakeLabel("安装步骤", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 6, 200, 18));
         for (int i = 0; i < 4; i++)
         {
             _steps[i] = new StepRow
@@ -143,7 +143,7 @@ internal sealed partial class MainForm
                 Title = StepTitles[i],
                 Detail = StepDetails[i],
                 ShowConnector = i < 3,
-                Bounds = new Rectangle(12, 28 + i * 36, 808, 36),
+                Bounds = new Rectangle(12, 24 + i * 36, 808, 36),
                 BackColor = Theme.Panel,
             };
             stepsCard.Controls.Add(_steps[i]);
@@ -152,33 +152,33 @@ internal sealed partial class MainForm
         // Status / progress
         _lblStatus.Font = Theme.FontUi;
         _lblStatus.ForeColor = Theme.Text;
-        _lblStatus.SetBounds(10, 304, 700, 22);
+        _lblStatus.SetBounds(10, 287, 700, 22);
         _lblStatus.Text = "准备就绪";
         host.Controls.Add(_lblStatus);
         _lblPercent.Font = Theme.FontUiBold;
         _lblPercent.ForeColor = Theme.Accent2;
         _lblPercent.TextAlign = ContentAlignment.MiddleRight;
-        _lblPercent.SetBounds(744, 302, 94, 24);
+        _lblPercent.SetBounds(744, 285, 94, 24);
         _lblPercent.Text = "0%";
         host.Controls.Add(_lblPercent);
         _progress = new FlatProgressBar
         {
-            Bounds = new Rectangle(10, 330, 828, 16),
+            Bounds = new Rectangle(10, 314, 828, 16),
             BackColor = Theme.Bg,
             Value = 0,
         };
         host.Controls.Add(_progress);
         _lblStats.Font = Theme.FontSmall;
         _lblStats.ForeColor = Theme.Muted;
-        _lblStats.SetBounds(10, 348, 828, 18);
+        _lblStats.SetBounds(10, 332, 828, 18);
         _lblStats.Text = "";
         host.Controls.Add(_lblStats);
 
         // Log card
-        var logCard = MakeCard(8, 374, 832, 116);
+        var logCard = MakeCard(8, 358, 832, 98);
         host.Controls.Add(logCard);
-        logCard.Controls.Add(MakeLabel("安装日志", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 8, 200, 18));
-        var logBox = MakeTextBoxPanel(_logDownload, 12, 30, 808, 76);
+        logCard.Controls.Add(MakeLabel("安装日志", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 6, 200, 18));
+        var logBox = MakeTextBoxPanel(_logDownload, 12, 26, 808, 64);
         _logDownload.Multiline = true;
         _logDownload.ReadOnly = true;
         _logDownload.ScrollBars = RichTextBoxScrollBars.Vertical;
@@ -192,7 +192,7 @@ internal sealed partial class MainForm
         logCard.Controls.Add(logBox);
 
         // Buttons
-        _btnOpenDownload = MakeSmallButton("打开安装目录", 8, 500, 132, 34);
+        _btnOpenDownload = MakeSmallButton("打开安装目录", 8, 464, 132, 34);
         _btnOpenDownload.Enabled = false;
         _btnOpenDownload.Click += (_, _) =>
         {
@@ -206,7 +206,7 @@ internal sealed partial class MainForm
             Font = Theme.FontUi,
             Visible = false,
         };
-        _btnCancelDownload.Bounds = new Rectangle(440, 498, 128, 38);
+        _btnCancelDownload.Bounds = new Rectangle(440, 462, 128, 36);
         _btnCancelDownload.Click += (_, _) => CancelInstall();
         host.Controls.Add(_btnCancelDownload);
 
@@ -215,7 +215,7 @@ internal sealed partial class MainForm
             Font = Theme.FontButton,
             Primary = true,
         };
-        _btnStartDownload.Bounds = new Rectangle(588, 498, 252, 38);
+        _btnStartDownload.Bounds = new Rectangle(588, 462, 252, 36);
         _btnStartDownload.Click += async (_, _) => await StartInstallAsync();
         host.Controls.Add(_btnStartDownload);
     }

@@ -240,7 +240,9 @@ internal sealed class CardPanel : Panel
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Parent?.BackColor ?? Theme.Bg);
+        // 仅在整卡重绘时清理圆角外的父背景；透明子控件局部重绘时不要先把卡片内容擦成父背景
+        if (e.ClipRectangle.Width >= Width && e.ClipRectangle.Height >= Height)
+            g.Clear(Parent?.BackColor ?? Theme.Bg);
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
         using var path = Theme.RoundRect(rect, Radius);
         var top = Theme.Blend(_fill, Color.White, 0.05f);
@@ -840,7 +842,7 @@ internal sealed class SubTabButton : Control
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Theme.Bg);
+        g.Clear(Parent?.BackColor ?? Theme.Bg);
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
         using (var path = Theme.RoundRect(rect, 10f))
         {

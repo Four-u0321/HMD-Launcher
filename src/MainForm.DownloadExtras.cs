@@ -79,15 +79,18 @@ internal sealed partial class MainForm
 
     private void BuildDownloadTabBar(Panel page)
     {
-        string[] titles = { "一键安装", "hmod 搜索下载", "往期版本下载" };
-        int[] xs = { 484, 586, 724 };
-        int[] ws = { 96, 132, 116 };
+        // 与 Android / macOS 端一致：页签放在标题下方的独立卡片行，不再挤在页头右侧
+        var bar = MakeCard(8, 50, 832, 44);
+        page.Controls.Add(bar);
+        string[] titles = { "Horizon 启动器", "hmod 搜索下载", "往期版本下载" };
+        int[] xs = { 10, 154, 318 };
+        int[] ws = { 136, 156, 140 };
         for (int i = 0; i < titles.Length; i++)
         {
-            var tab = new SubTabButton(titles[i]) { Bounds = new Rectangle(xs[i], 7, ws[i], 34) };
+            var tab = new SubTabButton(titles[i]) { Bounds = new Rectangle(xs[i], 5, ws[i], 34) };
             int idx = i;
             tab.Click += (_, _) => ShowDownloadTab(idx);
-            page.Controls.Add(tab);
+            bar.Controls.Add(tab);
             _dlSubTabs[i] = tab;
         }
     }
@@ -110,37 +113,38 @@ internal sealed partial class MainForm
     private void BuildModPanel(Panel panel)
     {
         // 搜索栏
-        var cardSearch = MakeCard(8, 0, 832, 56);
+        var cardSearch = MakeCard(8, 0, 832, 48);
         panel.Controls.Add(cardSearch);
 
-        var searchBox = MakeTextBoxPanel(_txtModSearch, 14, 11, 340, 34);
+        var searchBox = MakeTextBoxPanel(_txtModSearch, 14, 7, 340, 34);
         _txtModSearch.PlaceholderText = "搜索 hmod 名称、ID、简介或作者…";
         _txtModSearch.TextChanged += (_, _) => ApplyModFilter();
         cardSearch.Controls.Add(searchBox);
 
         _cmbModSort.AddItems("按下载量", "按名称", "按最近更新");
         _cmbModSort.Font = Theme.FontUi;
-        _cmbModSort.SetBounds(362, 12, 134, 32);
+        _cmbModSort.SetBounds(362, 8, 134, 32);
         _cmbModSort.SelectedIndex = 0;
         _cmbModSort.SelectedIndexChanged += (_, _) => ApplyModFilter();
         cardSearch.Controls.Add(_cmbModSort);
 
         _chkModCompatible.Text = $"仅兼容 {_gameVersion}";
         _chkModCompatible.Font = Theme.FontSmall;
-        _chkModCompatible.SetBounds(506, 14, 176, 30);
+        _chkModCompatible.SetBounds(506, 10, 176, 30);
         _chkModCompatible.Checked = true;
         _chkModCompatible.CheckedChanged += (_, _) => ApplyModFilter();
         cardSearch.Controls.Add(_chkModCompatible);
 
-        _btnModRefresh = MakeSmallButton("刷新目录", 694, 11, 124, 34);
+        _btnModRefresh = MakeSmallButton("刷新目录", 694, 7, 124, 34);
         _btnModRefresh.Click += async (_, _) => await EnsureModCatalogAsync(true);
         cardSearch.Controls.Add(_btnModRefresh);
 
         // 左侧列表
-        var cardList = MakeCard(8, 66, 512, 390);
+        var cardList = MakeCard(8, 56, 512, 384);
         panel.Controls.Add(cardList);
         cardList.Controls.Add(MakeLabel("hmod 目录", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 16, 8, 140, 18));
         _lblModCount.Font = Theme.FontSmall;
+        _lblModCount.BackColor = Color.Transparent;
         _lblModCount.ForeColor = Theme.Muted;
         _lblModCount.TextAlign = ContentAlignment.MiddleRight;
         _lblModCount.SetBounds(250, 8, 246, 18);
@@ -154,12 +158,12 @@ internal sealed partial class MainForm
         _lstMods.ForeColor = Theme.Text;
         _lstMods.Font = Theme.FontUi;
         _lstMods.IntegralHeight = false;
-        _lstMods.SetBounds(12, 32, 488, 346);
+        _lstMods.SetBounds(12, 30, 488, 344);
         _lstMods.DrawItem += ModList_DrawItem;
         _lstMods.SelectedIndexChanged += ModList_SelectedIndexChanged;
         cardList.Controls.Add(_lstMods);
 
-        _modEmptyCard.Bounds = new Rectangle(12, 32, 488, 346);
+        _modEmptyCard.Bounds = new Rectangle(12, 30, 488, 344);
         _modEmptyCard.Radius = 10;
         _modEmptyCard.Fill = Theme.Input;
         _modEmptyCard.Stroke = Theme.Border;
@@ -174,10 +178,11 @@ internal sealed partial class MainForm
         _modEmptyCard.Visible = true;
 
         // 右侧详情
-        var cardDetail = MakeCard(528, 66, 312, 390);
+        var cardDetail = MakeCard(528, 56, 312, 384);
         panel.Controls.Add(cardDetail);
 
         _lblModName.Font = new Font(Theme.UiFamily, 10.5f, FontStyle.Bold);
+        _lblModName.BackColor = Color.Transparent;
         _lblModName.ForeColor = Theme.Text;
         _lblModName.AutoEllipsis = true;
         _lblModName.SetBounds(12, 10, 288, 24);
@@ -185,24 +190,29 @@ internal sealed partial class MainForm
         cardDetail.Controls.Add(_lblModName);
 
         _lblModSub.Font = Theme.FontSmall;
+        _lblModSub.BackColor = Color.Transparent;
         _lblModSub.ForeColor = Theme.Accent2;
         _lblModSub.AutoEllipsis = true;
         _lblModSub.SetBounds(12, 36, 288, 18);
         cardDetail.Controls.Add(_lblModSub);
 
         _lblModSummary.Font = Theme.FontSmall;
+        _lblModSummary.BackColor = Color.Transparent;
         _lblModSummary.ForeColor = Color.FromArgb(176, 189, 208);
-        _lblModSummary.SetBounds(12, 58, 288, 66);
+        _lblModSummary.AutoEllipsis = true;
+        _lblModSummary.SetBounds(12, 58, 288, 62);
         _lblModSummary.Text = "搜索并选择一个 hmod，这里会显示简介、分类、兼容版本与下载选项。";
         cardDetail.Controls.Add(_lblModSummary);
 
         _lblModMeta.Font = Theme.FontSmall;
+        _lblModMeta.BackColor = Color.Transparent;
         _lblModMeta.ForeColor = Theme.Muted;
         _lblModMeta.AutoEllipsis = true;
         _lblModMeta.SetBounds(12, 128, 288, 58);
         cardDetail.Controls.Add(_lblModMeta);
 
         _lblModVerLabel.Font = Theme.FontSmallBold;
+        _lblModVerLabel.BackColor = Color.Transparent;
         _lblModVerLabel.ForeColor = Color.FromArgb(154, 166, 186);
         _lblModVerLabel.SetBounds(12, 192, 288, 18);
         _lblModVerLabel.Text = "选择版本";
@@ -217,6 +227,7 @@ internal sealed partial class MainForm
         cardDetail.Controls.Add(_cmbModVersion);
 
         _lblModVerInfo.Font = Theme.FontSmall;
+        _lblModVerInfo.BackColor = Color.Transparent;
         _lblModVerInfo.ForeColor = Theme.Muted;
         _lblModVerInfo.SetBounds(12, 252, 288, 48);
         _lblModVerInfo.Text = "选择版本后可查看兼容性与文件大小。";
@@ -232,24 +243,26 @@ internal sealed partial class MainForm
         _btnModInstall.Click += async (_, _) => await InstallSelectedModAsync();
         cardDetail.Controls.Add(_btnModInstall);
 
-        // 底部状态栏
-        var cardStatus = MakeCard(8, 462, 832, 74);
+        // 底部状态栏（文字限制在按钮左侧，不再被按钮遮挡）
+        var cardStatus = MakeCard(8, 448, 832, 52);
         panel.Controls.Add(cardStatus);
         _lblModStatus.Font = Theme.FontUi;
+        _lblModStatus.BackColor = Color.Transparent;
         _lblModStatus.ForeColor = Theme.Text;
         _lblModStatus.AutoEllipsis = true;
-        _lblModStatus.SetBounds(14, 6, 804, 22);
+        _lblModStatus.SetBounds(14, 2, 654, 20);
         _lblModStatus.Text = "选择 hmod 并下载后会自动保存到游戏目录、校验 SHA-256 并启用。";
         cardStatus.Controls.Add(_lblModStatus);
         _lblModStats.Font = Theme.FontSmall;
+        _lblModStats.BackColor = Color.Transparent;
         _lblModStats.ForeColor = Theme.Muted;
         _lblModStats.AutoEllipsis = true;
-        _lblModStats.SetBounds(14, 28, 654, 18);
+        _lblModStats.SetBounds(14, 21, 654, 17);
         cardStatus.Controls.Add(_lblModStats);
-        _modProgress.Bounds = new Rectangle(14, 50, 654, 12);
+        _modProgress.Bounds = new Rectangle(14, 40, 654, 8);
         _modProgress.BackColor = Theme.Panel;
         cardStatus.Controls.Add(_modProgress);
-        _btnModAction = MakeSmallButton("打开游戏目录", 682, 18, 136, 38);
+        _btnModAction = MakeSmallButton("打开游戏目录", 682, 7, 136, 38);
         _btnModAction.Click += OnModActionClick;
         cardStatus.Controls.Add(_btnModAction);
     }
@@ -692,7 +705,7 @@ internal sealed partial class MainForm
 
     private void BuildHistoryPanel(Panel panel)
     {
-        var cardFilter = MakeCard(8, 0, 832, 62);
+        var cardFilter = MakeCard(8, 0, 832, 58);
         panel.Controls.Add(cardFilter);
 
         _cmbHistType.AddItems("全部版本", "Horizon 启动器", "Horizon 游戏");
@@ -708,6 +721,7 @@ internal sealed partial class MainForm
         cardFilter.Controls.Add(searchBox);
 
         _lblHistCount.Font = Theme.FontSmall;
+        _lblHistCount.BackColor = Color.Transparent;
         _lblHistCount.ForeColor = Theme.Muted;
         _lblHistCount.TextAlign = ContentAlignment.MiddleRight;
         _lblHistCount.AutoEllipsis = true;
@@ -720,7 +734,7 @@ internal sealed partial class MainForm
         cardFilter.Controls.Add(_btnHistRefresh);
 
         // 版本列表
-        var cardList = MakeCard(8, 72, 832, 268);
+        var cardList = MakeCard(8, 64, 832, 236);
         panel.Controls.Add(cardList);
         cardList.Controls.Add(MakeLabel("版本", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 26, 6, 180, 18));
         cardList.Controls.Add(MakeLabel("类型", Theme.FontSmallBold, Color.FromArgb(154, 166, 186), 312, 6, 60, 18));
@@ -735,12 +749,12 @@ internal sealed partial class MainForm
         _lstHist.ForeColor = Theme.Text;
         _lstHist.Font = Theme.FontUi;
         _lstHist.IntegralHeight = false;
-        _lstHist.SetBounds(12, 28, 808, 228);
+        _lstHist.SetBounds(12, 28, 808, 200);
         _lstHist.DrawItem += HistList_DrawItem;
         _lstHist.SelectedIndexChanged += HistList_SelectedIndexChanged;
         cardList.Controls.Add(_lstHist);
 
-        _histEmptyCard.Bounds = new Rectangle(12, 28, 808, 228);
+        _histEmptyCard.Bounds = new Rectangle(12, 28, 808, 200);
         _histEmptyCard.Radius = 10;
         _histEmptyCard.Fill = Theme.Input;
         _histEmptyCard.Stroke = Theme.Border;
@@ -754,10 +768,11 @@ internal sealed partial class MainForm
         cardList.Controls.Add(_histEmptyCard);
 
         // 下载操作
-        var cardAction = MakeCard(8, 348, 832, 188);
+        var cardAction = MakeCard(8, 308, 832, 192);
         panel.Controls.Add(cardAction);
 
         _lblHistSel.Font = Theme.FontUiBold;
+        _lblHistSel.BackColor = Color.Transparent;
         _lblHistSel.ForeColor = Theme.Text;
         _lblHistSel.AutoEllipsis = true;
         _lblHistSel.SetBounds(14, 8, 804, 24);
@@ -765,6 +780,7 @@ internal sealed partial class MainForm
         cardAction.Controls.Add(_lblHistSel);
 
         _lblHistDetail.Font = Theme.FontSmall;
+        _lblHistDetail.BackColor = Color.Transparent;
         _lblHistDetail.ForeColor = Theme.Muted;
         _lblHistDetail.SetBounds(14, 32, 804, 34);
         _lblHistDetail.Text = "列表包含 Horizon 启动器与 Horizon 游戏本体的往期 Windows x64 版本，下载同样优先使用国内镜像并校验 SHA-256。";
@@ -802,12 +818,14 @@ internal sealed partial class MainForm
         cardAction.Controls.Add(_histProgress);
 
         _lblHistStatus.Font = Theme.FontSmall;
+        _lblHistStatus.BackColor = Color.Transparent;
         _lblHistStatus.ForeColor = Theme.Muted;
         _lblHistStatus.AutoEllipsis = true;
         _lblHistStatus.SetBounds(14, 126, 598, 20);
         cardAction.Controls.Add(_lblHistStatus);
 
         _lblHistStats.Font = Theme.FontSmall;
+        _lblHistStats.BackColor = Color.Transparent;
         _lblHistStats.ForeColor = Theme.Muted;
         _lblHistStats.TextAlign = ContentAlignment.MiddleRight;
         _lblHistStats.AutoEllipsis = true;

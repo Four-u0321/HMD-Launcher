@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/mac-stage/
+build/mac-out/
+build/android-work/
+build/tools/
+android/assets/web/
+android/.gradle/
+*.log
+.DS_Store
