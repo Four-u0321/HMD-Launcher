@@ -73,7 +73,6 @@ jobs:
             -p:EnableCompressionInSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:DebugType=none `
-            -p:DebugSymbols=false `
             -o publish
           $assetName = "HMD-Launcher-v${{ steps.version.outputs.version }}-win-x64.exe"
           Copy-Item -LiteralPath .\publish\HMDLauncher.exe -Destination ".\$assetName" -Force
@@ -85,7 +84,7 @@ jobs:
           path: HMD-Launcher-*.exe
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Download source archive
         shell: bash
@@ -107,6 +106,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Install rcodesign (ad-hoc sign macOS bundles on Linux)
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 --max-time 180 -o "$RUNNER_TEMP/rcodesign.tar.gz" "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz"
+          tar -xzf "$RUNNER_TEMP/rcodesign.tar.gz" -C "$RUNNER_TEMP"
+          mkdir -p cross-platform/build/tools
+          cp "$RUNNER_TEMP"/apple-codesign-*/rcodesign cross-platform/build/tools/rcodesign
+          chmod +x cross-platform/build/tools/rcodesign
+          cross-platform/build/tools/rcodesign --version | head -2
 
       - name: Build macOS packages
         shell: bash
