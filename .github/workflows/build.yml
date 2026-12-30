@@ -198,3 +198,34 @@ jobs:
             artifacts/HMD-Launcher-v${{ steps.version.outputs.version }}-win-x64.exe
             artifacts/HMD-Launcher-${{ steps.version.outputs.version }}-macOS-arm64.zip
             artifacts/HMD-Launcher-${{ steps.version.outputs.version }}-macOS-x64.zip
+
+  sync-source:
+    needs:
+      - publish-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply full source overlay and commit
+        shell: bash
+        run: |
+          if [ ! -s release-full-url.txt ]; then
+            echo "no release-full-url.txt, skip"
+            exit 0
+          fi
+          url=$(tr -d '\r\n' < release-full-url.txt)
+          curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/release-full.tar.xz" "$url"
+          tar -xJf "$RUNNER_TEMP/release-full.tar.xz" -C .
+          rm -f release-full-url.txt release-source-url.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "source already up to date"
+            exit 0
+          fi
+          git commit -m "chore: sync HMD Launcher v1.2.0 source [skip ci]"
+          git push origin HEAD:main
