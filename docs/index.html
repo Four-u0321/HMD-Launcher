@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMD Launcher · 面向 Horizon 的第三方开源启动器</title>
+  <meta name="description" content="HMD Launcher v1.2.0 —— 支持正版 / 离线 / LittleSkin 登录、3D 皮肤预览、hmod 搜索下载与往期版本下载，Windows 与 macOS 统一界面的 Horizon 第三方开源启动器。">
+  <meta name="theme-color" content="#070b15">
+  <meta property="og:title" content="HMD Launcher · 面向 Horizon 的第三方开源启动器">
+  <meta property="og:description" content="一个更顺手的 Horizon 启动器：更顺手的无边框圆角界面、3D 皮肤预览、hmod 搜索下载、往期版本下载，Windows 与 macOS 统一 UI。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://four-u0321.github.io/HMD-Launcher/">
+  <link rel="canonical" href="https://four-u0321.github.io/HMD-Launcher/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%238a7dff'/%3E%3Cstop offset='.5' stop-color='%233f7df6'/%3E%3Cstop offset='1' stop-color='%2314b8d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='17' y='14' width='9' height='36' rx='4.5' fill='%23fff'/%3E%3Crect x='38' y='14' width='9' height='36' rx='4.5' fill='%23fff'/%3E%3Crect x='22' y='27' width='20' height='9' rx='4.5' fill='%238deeff'/%3E%3C/svg%3E">
+  <script>document.documentElement.classList.add('js');</script>
+  <style>
+    :root {
+      --bg: #060913;
+      --bg-soft: #0a1020;
+      --panel: rgba(13, 21, 39, 0.66);
+      --panel-strong: rgba(15, 24, 44, 0.86);
+      --line: rgba(148, 163, 184, 0.14);
+      --line-bright: rgba(148, 163, 184, 0.26);
+      --text: #eaf2ff;
+      --muted: #94a6c2;
+      --faint: #64748b;
+      --cyan: #5eead4;
+      --blue: #60a5fa;
+      --violet: #a78bfa;
+      --pink: #f472b6;
+      --gradient: linear-gradient(120deg, #5eead4 0%, #60a5fa 48%, #c084fc 100%);
+      --shadow-lg: 0 30px 80px -28px rgba(0, 0, 0, 0.8);
+      --radius-lg: 28px;
+      --radius-md: 18px;
+      --font: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 96px;
+      color-scheme: dark;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    ::selection { background: rgba(94, 234, 212, 0.3); color: #fff; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+    img, svg { display: block; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+      border-radius: 8px;
+    }
+
+    /* ---------- Background ---------- */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 90% 60% at 50% -12%, #162a55 0%, #0a1225 44%, #060913 76%);
+    }
+    .aurora {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(110px);
+      opacity: 0.32;
+      will-change: transform;
+    }
+    .aurora-1 {
+      width: 46vw; height: 46vw; min-width: 420px; min-height: 420px;
+      top: -14vw; left: -8vw;
+      background: #0ea5e9;
+      animation: drift-a 20s ease-in-out infinite alternate;
+    }
+    .aurora-2 {
+      width: 38vw; height: 38vw; min-width: 360px; min-height: 360px;
+      top: 12vw; right: -12vw;
+      background: #7c3aed;
+      opacity: 0.26;
+      animation: drift-b 24s ease-in-out infinite alternate;
+    }
+    .aurora-3 {
+      width: 36vw; height: 36vw; min-width: 320px; min-height: 320px;
+      bottom: -18vw; left: 28vw;
+      background: #0d9488;
+      opacity: 0.18;
+      animation: drift-a 26s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes drift-a {
+      from { transform: translate3d(-3%, -2%, 0) scale(1); }
+      to { transform: translate3d(4%, 5%, 0) scale(1.1); }
+    }
+    @keyframes drift-b {
+      from { transform: translate3d(2%, 0, 0) scale(1.05); }
+      to { transform: translate3d(-5%, 6%, 0) scale(0.95); }
+    }
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+      background-size: 68px 68px;
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 75%);
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 75%);
+    }
+
+    /* ---------- Layout ---------- */
+    .container {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 14px clamp(18px, 4vw, 48px);
+      background: rgba(6, 10, 20, 0.42);
+      border-bottom: 1px solid transparent;
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(18px) saturate(140%);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    .site-header.scrolled {
+      background: rgba(6, 10, 20, 0.82);
+      border-bottom-color: var(--line);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 38px; height: 38px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: var(--gradient);
+      color: #06111f;
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 8px 26px -8px rgba(96, 165, 250, 0.65);
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .brand-text strong { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
+    .brand-text small { font-size: 10px; color: var(--faint); letter-spacing: 0.12em; }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      margin-left: auto;
+    }
+    .nav a {
+      position: relative;
+      font-size: 14px;
+      color: var(--muted);
+      padding: 4px 0;
+      transition: color 0.2s ease;
+    }
+    .nav a::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -3px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--gradient);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.25s ease;
+    }
+    .nav a:hover, .nav a.active { color: #fff; }
+    .nav a:hover::after, .nav a.active::after { transform: scaleX(1); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .icon-btn {
+      width: 38px; height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    .icon-btn:hover {
+      color: #fff;
+      border-color: rgba(94, 234, 212, 0.45);
+      transform: translateY(-1px);
+    }
+    .icon-btn svg { width: 18px; height: 18px; }
+
+    .menu-toggle {
+      display: none;
+      width: 40px; height: 40px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .menu-toggle svg { width: 20px; height: 20px; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 650;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .btn-primary {
+      color: #04111d;
+      background: linear-gradient(135deg, #5eead4 0%, #60a5fa 52%, #a78bfa 100%);
+      box-shadow: 0 12px 32px -10px rgba(96, 165, 250, 0.65);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 38px -12px rgba(96, 165, 250, 0.8);
+    }
+    .btn-ghost {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.035);
+      border-color: var(--line-bright);
+    }
+    .btn-ghost:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(94, 234, 212, 0.42);
+    }
+    .btn-sm { padding: 9px 16px; font-size: 13px; }
+    .btn-block { width: 100%; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      padding: 152px 0 42px;
+      position: relative;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 56px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(94, 234, 212, 0.07);
+      border: 1px solid rgba(94, 234, 212, 0.23);
+      color: #99f6e4;
+      font-size: 12.5px;
+      font-weight: 550;
+      letter-spacing: 0.06em;
+    }
+    .pulse-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.6);
+      animation: pulse 2.2s ease-out infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(94, 234, 212, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0); }
+    }
+    .hero h1 {
+      margin: 24px 0 20px;
+      font-size: clamp(42px, 6vw, 76px);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+    }
+    .gradient-text {
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-copy > p {
+      margin: 0;
+      max-width: 550px;
+      font-size: clamp(15.5px, 1.5vw, 17.5px);
+      color: #a8b9d3;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 30px;
+    }
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 26px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      color: #9fb0c9;
+      font-size: 12px;
+    }
+    .tag::before {
+      content: "";
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--cyan);
+      opacity: 0.85;
+    }
+    .tag:nth-child(2)::before { background: var(--violet); }
+    .tag:nth-child(3)::before { background: var(--pink); }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin-top: 70px;
+      padding: 24px 10px;
+      border-radius: 22px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px -30px rgba(0, 0, 0, 0.8);
+    }
+    .stat {
+      padding: 2px 24px;
+      text-align: center;
+      border-right: 1px solid var(--line);
+    }
+    .stat:last-child { border-right: 0; }
+    .stat b {
+      display: block;
+      font-size: clamp(23px, 2.6vw, 30px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-weight: 750;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .stat span { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+
+    /* ---------- Launcher mockup ---------- */
+    .hero-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 6px;
+      perspective: 1400px;
+    }
+    .launcher-glow {
+      position: absolute;
+      width: 86%; height: 82%;
+      background: radial-gradient(circle at 55% 45%, rgba(96, 165, 250, 0.36), rgba(124, 58, 237, 0.18) 44%, transparent 68%);
+      filter: blur(34px);
+      pointer-events: none;
+    }
+    .app-tilt {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.25s ease-out;
+      will-change: transform;
+    }
+    .app-window {
+      width: 100%;
+      max-width: 605px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(8, 13, 26, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow:
+        0 48px 90px -28px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(96, 165, 250, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      animation: float 7s ease-in-out infinite;
+      position: relative;
+      z-index: 2;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-9px); }
+    }
+    .app-topbar {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 14px;
+      background: rgba(15, 23, 42, 0.78);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 10px;
+      color: #cbd5e1;
+    }
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .mini-mark {
+      width: 20px; height: 20px;
+      display: grid; place-items: center;
+      border-radius: 6px;
+      background: var(--gradient);
+      color: #06111f;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .app-tabs {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin: 0 auto;
+      font-size: 8.5px;
+      color: #64748b;
+    }
+    .app-tabs .active {
+      color: #99f6e4;
+      position: relative;
+    }
+    .app-tabs .active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -7px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--cyan);
+    }
+    .win-dots { display: flex; gap: 5px; }
+    .win-dots i { width: 6px; height: 6px; border-radius: 50%; background: #475569; }
+    .win-dots i:nth-child(1) { background: #f87171; }
+    .win-dots i:nth-child(2) { background: #fbbf24; }
+    .win-dots i:nth-child(3) { background: #34d399; }
+
+    .app-body {
+      display: grid;
+      grid-template-columns: 154px 1fr;
+      gap: 12px;
+      padding: 12px;
+      min-height: 330px;
+    }
+    .app-side {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 12px 10px 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 8.5px;
+    }
+    .side-label {
+      margin: 0 2px 5px;
+      font-size: 7.5px;
+      letter-spacing: 0.16em;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+    .login-option {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 7px;
+      border-radius: 8px;
+      color: #8fa0b8;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .login-option .dot {
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .login-option.active {
+      color: #ccfbf1;
+      background: rgba(94, 234, 212, 0.09);
+      border-color: rgba(94, 234, 212, 0.18);
+    }
+    .login-option.active .dot { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .login-option .check { margin-left: auto; color: var(--cyan); font-size: 8px; }
+
+    .skin-preview {
+      position: relative;
+      margin-top: auto;
+      padding: 10px 8px 9px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      background:
+        radial-gradient(circle at 50% 26%, rgba(96, 165, 250, 0.24), transparent 58%),
+        rgba(2, 6, 18, 0.35);
+      text-align: center;
+      overflow: hidden;
+    }
+    .skin-preview::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(140deg, rgba(255, 255, 255, 0.05), transparent 35%);
+      pointer-events: none;
+    }
+    .skin-preview .sprite {
+      width: 64px; height: 108px;
+      position: relative;
+      margin: 10px auto 16px;
+      transform: rotate(-5deg) rotateY(-10deg);
+      filter: drop-shadow(0 16px 14px rgba(0, 0, 0, 0.55));
+      animation: sprite-float 4.3s ease-in-out infinite;
+    }
+    @keyframes sprite-float {
+      0%, 100% { transform: rotate(-5deg) rotateY(-10deg) translateY(0); }
+      50% { transform: rotate(-3deg) rotateY(-6deg) translateY(-5px); }
+    }
+    .sprite .head {
+      position: absolute; top: 0; left: 15px;
+      width: 34px; height: 32px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #67e8f9, #60a5fa);
+      box-shadow: inset -4px -4px 0 rgba(30, 64, 175, 0.35);
+    }
+    .sprite .eye {
+      position: absolute; top: 13px;
+      width: 4px; height: 6px;
+      border-radius: 1px;
+      background: #081120;
+    }
+    .sprite .eye.l { left: 8px; }
+    .sprite .eye.r { right: 8px; }
+    .sprite .body {
+      position: absolute; top: 34px; left: 13px;
+      width: 38px; height: 38px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #818cf8, #6d28d9);
+      box-shadow: inset -5px -4px 0 rgba(49, 46, 129, 0.4);
+    }
+    .sprite .arm {
+      position: absolute; top: 36px;
+      width: 9px; height: 36px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #93c5fd, #3b82f6);
+    }
+    .sprite .arm.left { left: 0; }
+    .sprite .arm.right { right: 0; }
+    .sprite .leg {
+      position: absolute; top: 74px;
+      width: 16px; height: 34px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #312e81, #17153b);
+      box-shadow: inset -3px 0 0 rgba(15, 23, 42, 0.45);
+    }
+    .sprite .leg.left { left: 13px; }
+    .sprite .leg.right { right: 13px; }
+    .pedestal {
+      width: 84px; height: 9px;
+      margin: -10px auto 8px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(94, 234, 212, 0.45), transparent 70%);
+      filter: blur(2px);
+    }
+    .preview-caption span {
+      display: block;
+      font-size: 8.5px;
+      font-weight: 600;
+      color: #dbeafe;
+      line-height: 1.4;
+    }
+    .preview-caption small {
+      display: block;
+      font-size: 6.8px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .app-main {
+      display: flex;
+      flex-direction: column;
+      padding: 4px 5px 2px 2px;
+      min-width: 0;
+    }
+    .app-welcome {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .app-welcome .tiny {
+      display: block;
+      font-size: 7px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      opacity: 0.85;
+    }
+    .app-welcome h3 {
+      margin: 2px 0 0;
+      font-size: 18px;
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+      color: #f8fbff;
+    }
+    .ver-chip {
+      flex-shrink: 0;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.14);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      color: #ddd6fe;
+      font-size: 8px;
+      font-weight: 600;
+    }
+    .app-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .app-card {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.028);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: #7c8da4;
+      font-size: 8px;
+    }
+    .app-card svg { width: 16px; height: 16px; color: var(--cyan); margin-bottom: 5px; }
+    .app-card strong { font-size: 10.5px; color: #e2e8f0; font-weight: 600; }
+    .app-card.primary {
+      background: linear-gradient(150deg, rgba(94, 234, 212, 0.1), rgba(96, 165, 250, 0.05));
+      border-color: rgba(94, 234, 212, 0.2);
+    }
+    .app-card.primary svg { color: var(--cyan); }
+    .app-card.accent svg { color: var(--violet); }
+    .app-progress {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: auto;
+      padding-top: 18px;
+      font-size: 7.5px;
+      color: #71829b;
+    }
+    .app-progress .bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+    }
+    .app-progress .bar i {
+      display: block;
+      width: 68%; height: 100%;
+      border-radius: inherit;
+      background: var(--gradient);
+    }
+    .app-progress b { color: #5eead4; font-weight: 550; }
+    .app-launch {
+      align-self: flex-end;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 9px 18px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #5eead4, #60a5fa);
+      color: #04111d;
+      font-size: 10.5px;
+      font-weight: 750;
+      box-shadow: 0 10px 24px -8px rgba(96, 165, 250, 0.55);
+    }
+    .app-launch svg { width: 11px; height: 11px; }
+
+    .float-chip {
+      position: absolute;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(12, 20, 38, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: #dbeafe;
+      font-size: 12px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+    .float-chip::before {
+      content: "";
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(94, 234, 212, 0.8);
+    }
+    .float-chip svg { width: 15px; height: 15px; color: var(--cyan); }
+    .chip-1 { top: -6px; right: -4px; animation: float 6s ease-in-out infinite 0.4s; }
+    .chip-2 { bottom: -8px; left: -18px; animation: float 7s ease-in-out infinite 1.2s; }
+    .chip-3 { display: none; }
+
+    /* ---------- Sections ---------- */
+    .section {
+      padding: 112px 0;
+      position: relative;
+    }
+    .section-head { margin-bottom: 46px; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .kicker::before {
+      content: "";
+      width: 26px; height: 1px;
+      background: linear-gradient(90deg, var(--cyan), transparent);
+    }
+    .section h2 {
+      margin: 14px 0 15px;
+      font-size: clamp(31px, 4.4vw, 50px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      font-weight: 780;
+    }
+    .section-desc {
+      max-width: 680px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(15px, 1.4vw, 17px);
+    }
+
+    /* ---------- Project ---------- */
+    .project-panel {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(24px, 4vw, 46px);
+      border-radius: var(--radius-lg);
+      background:
+        radial-gradient(circle at 88% 0%, rgba(124, 58, 237, 0.16), transparent 36%),
+        radial-gradient(circle at 0% 100%, rgba(13, 148, 136, 0.11), transparent 34%),
+        linear-gradient(155deg, rgba(15, 24, 44, 0.76), rgba(8, 14, 28, 0.64));
+      border: 1px solid rgba(148, 163, 184, 0.17);
+      box-shadow: var(--shadow-lg);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .project-panel::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 8%; right: 8%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.55), rgba(167, 139, 250, 0.45), transparent);
+    }
+    .project-top {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: clamp(28px, 4vw, 52px);
+      align-items: center;
+      margin-bottom: 38px;
+    }
+    .project-title-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 15px 0 14px;
+    }
+    .project-logo {
+      width: 54px; height: 54px;
+      flex-shrink: 0;
+      display: grid; place-items: center;
+      border-radius: 16px;
+      background: var(--gradient);
+      color: #05101e;
+      font-size: 26px;
+      font-weight: 900;
+      box-shadow: 0 14px 34px -12px rgba(96, 165, 250, 0.7);
+    }
+    .project-title-row h3 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 44px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      font-weight: 780;
+    }
+    .project-lead {
+      margin: 0 0 20px;
+      max-width: 570px;
+      color: #a9b9d2;
+      font-size: 15.5px;
+    }
+    .project-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .meta-pill {
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--line);
+      color: #93a5c0;
+      font-size: 11.5px;
+    }
+    .project-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .download-card {
+      position: relative;
+      padding: 24px;
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(15, 24, 46, 0.92), rgba(8, 14, 29, 0.82));
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .download-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .download-head .label {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--faint);
+      text-transform: uppercase;
+    }
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(94, 234, 212, 0.09);
+      border: 1px solid rgba(94, 234, 212, 0.24);
+      color: #99f6e4;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .version-badge::before {
+      content: "";
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(94, 234, 212, 0.8);
+    }
+    .version-number {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .version-number strong {
+      font-size: 38px;
+      line-height: 1;
+      font-weight: 760;
+      letter-spacing: -0.04em;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .version-number span { color: var(--faint); font-size: 12px; }
+    .spec-list {
+      margin: 0 0 20px;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 9px;
+      font-size: 13px;
+    }
+    .spec-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
+    }
+    .spec-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+    .spec-list span { color: var(--faint); }
+    .spec-list b { color: #d7e3f7; font-weight: 550; text-align: right; }
+    .download-actions { display: grid; gap: 9px; }
+    .download-note {
+      margin: 12px 0 0;
+      text-align: center;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .feature {
+      padding: 23px 22px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.026);
+      border: 1px solid rgba(148, 163, 184, 0.11);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+    .feature:hover {
+      transform: translateY(-4px);
+      border-color: rgba(94, 234, 212, 0.27);
+      background: rgba(255, 255, 255, 0.042);
+    }
+    .feature-icon {
+      width: 42px; height: 42px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(94, 234, 212, 0.13), rgba(96, 165, 250, 0.08));
+      border: 1px solid rgba(94, 234, 212, 0.18);
+      color: var(--cyan);
+    }
+    .feature-icon svg { width: 20px; height: 20px; }
+    .feature:nth-child(2) .feature-icon,
+    .feature:nth-child(5) .feature-icon {
+      background: linear-gradient(145deg, rgba(167, 139, 250, 0.15), rgba(96, 165, 250, 0.07));
+      border-color: rgba(167, 139, 250, 0.22);
+      color: var(--violet);
+    }
+    .feature:nth-child(3) .feature-icon,
+    .feature:nth-child(6) .feature-icon {
+      background: linear-gradient(145deg, rgba(244, 114, 182, 0.12), rgba(96, 165, 250, 0.07));
+      border-color: rgba(244, 114, 182, 0.2);
+      color: #f9a8d4;
+    }
+    .feature h4 {
+      margin: 16px 0 7px;
+      font-size: 15.5px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .feature p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    .update-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      padding: 15px 18px;
+      border-radius: 16px;
+      background: rgba(94, 234, 212, 0.035);
+      border: 1px solid rgba(94, 234, 212, 0.13);
+      font-size: 12.5px;
+    }
+    .update-strip .label {
+      color: #99f6e4;
+      font-weight: 650;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+    .update-strip span {
+      color: #91a4bf;
+      padding: 2px 0;
+    }
+    .update-strip span + span::before {
+      content: "·";
+      margin-right: 10px;
+      color: #475569;
+    }
+
+    /* ---------- About ---------- */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+    .about-quote {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      padding: clamp(26px, 3.6vw, 40px);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(96, 165, 250, 0.18), transparent 42%),
+        linear-gradient(160deg, rgba(15, 24, 44, 0.8), rgba(8, 14, 28, 0.62));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: var(--shadow-lg);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .about-quote::after {
+      content: "“";
+      position: absolute;
+      top: -26px; right: 18px;
+      font-family: Georgia, serif;
+      font-size: 170px;
+      line-height: 1;
+      color: rgba(148, 163, 184, 0.09);
+      pointer-events: none;
+    }
+    .about-quote blockquote {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      font-size: clamp(23px, 2.5vw, 31px);
+      line-height: 1.45;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+    .about-quote blockquote em {
+      font-style: normal;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .about-quote .bio {
+      position: relative;
+      z-index: 1;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 470px;
+    }
+    .signature {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+    .signature-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .signature-name .line {
+      width: 28px; height: 1px;
+      background: var(--cyan);
+    }
+    .social-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .about-cards {
+      display: grid;
+      gap: 14px;
+    }
+    .info-card {
+      display: flex;
+      gap: 16px;
+      padding: 22px 24px;
+      border-radius: 19px;
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+    .info-card:hover {
+      border-color: rgba(94, 234, 212, 0.22);
+      transform: translateX(3px);
+    }
+    .info-icon {
+      width: 42px; height: 42px;
+      flex-shrink: 0;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: rgba(94, 234, 212, 0.08);
+      border: 1px solid rgba(94, 234, 212, 0.16);
+      color: var(--cyan);
+    }
+    .info-icon svg { width: 20px; height: 20px; }
+    .info-card:nth-child(2) .info-icon {
+      background: rgba(167, 139, 250, 0.09);
+      border-color: rgba(167, 139, 250, 0.18);
+      color: var(--violet);
+    }
+    .info-card:nth-child(3) .info-icon {
+      background: rgba(244, 114, 182, 0.08);
+      border-color: rgba(244, 114, 182, 0.16);
+      color: #f9a8d4;
+    }
+    .info-card h3 {
+      margin: 0 0 5px;
+      font-size: 15.5px;
+      font-weight: 650;
+    }
+    .info-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .info-card a.inline-link {
+      color: #99f6e4;
+      border-bottom: 1px solid rgba(94, 234, 212, 0.3);
+      padding-bottom: 1px;
+      transition: border-color 0.2s ease;
+    }
+    .info-card a.inline-link:hover { border-color: #99f6e4; }
+    .fan-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .fan-number {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f1f5ff;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line-bright);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+    .copy-btn:hover {
+      color: #fff;
+      border-color: rgba(94, 234, 212, 0.45);
+      background: rgba(94, 234, 212, 0.08);
+    }
+    .copy-btn svg { width: 13px; height: 13px; }
+
+    /* ---------- Footer ---------- */
+    .site-footer {
+      padding: 34px 0 46px;
+      border-top: 1px solid var(--line);
+    }
+    .footer-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #b9c7dc;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .footer-brand .brand-mark { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer-links a:hover { color: #fff; }
+    .footer-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+      color: var(--faint);
+      font-size: 11.5px;
+      line-height: 1.8;
+    }
+    .footer-bottom p { margin: 0; }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 200;
+      transform: translate(-50%, 16px);
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: rgba(12, 21, 38, 0.94);
+      border: 1px solid rgba(94, 234, 212, 0.32);
+      box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.85);
+      color: #d7fef7;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ---------- Reveal ---------- */
+    .js .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .js .reveal.in-view {
+      opacity: 1;
+      transform: none;
+    }
+    .js .reveal-delay-1 { transition-delay: 0.08s; }
+    .js .reveal-delay-2 { transition-delay: 0.16s; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1040px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 46px;
+      }
+      .hero-copy { max-width: 720px; }
+      .hero-stage { max-width: 640px; margin: 0 auto; width: 100%; }
+      .project-top { grid-template-columns: 1fr; }
+      .download-card { max-width: 620px; }
+      .features { grid-template-columns: repeat(2, 1fr); }
+      .about-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .site-header { gap: 12px; }
+      .nav {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 18px;
+        left: 18px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 10px;
+        border-radius: 18px;
+        background: #0b1222;
+        border: 1px solid var(--line-bright);
+        box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.9);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-8px);
+        transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+      }
+      .nav.open { opacity: 1; visibility: visible; transform: translateY(0); }
+      .nav a { padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+      .nav a::after { display: none; }
+      .nav a.active, .nav a:hover { background: rgba(94, 234, 212, 0.08); }
+      .menu-toggle { display: inline-flex; }
+      .stats-strip { grid-template-columns: repeat(2, 1fr); row-gap: 20px; }
+      .stat:nth-child(2) { border-right: 0; }
+      .stat:nth-child(-n+2) { padding-bottom: 4px; }
+      .stat { padding: 2px 18px; }
+    }
+    @media (max-width: 680px) {
+      .container { width: min(100% - 32px, 1180px); }
+      .hero { padding-top: 124px; }
+      .hero h1 { font-size: clamp(38px, 12vw, 52px); }
+      .hero-actions .btn { flex: 1 1 auto; }
+      .section { padding: 82px 0; }
+      .features { grid-template-columns: 1fr; }
+      .project-panel { border-radius: 22px; }
+      .app-body { grid-template-columns: 126px 1fr; min-height: 300px; padding: 9px; gap: 9px; }
+      .app-side { padding: 9px 7px 8px; }
+      .app-welcome h3 { font-size: 15px; }
+      .app-card { padding: 9px 8px; }
+      .app-card strong { font-size: 9.5px; }
+      .float-chip { font-size: 11px; padding: 8px 11px; }
+      .chip-2 { left: -4px; bottom: -8px; }
+      .chip-1 { right: -2px; }
+      .about-quote { padding: 26px 22px; }
+      .info-card { padding: 19px; }
+      .update-strip { align-items: flex-start; }
+      .update-strip span + span::before { display: none; }
+      .update-strip span { width: 100%; padding-left: 13px; position: relative; }
+      .update-strip span::after {
+        content: "";
+        position: absolute;
+        left: 0; top: 50%;
+        width: 4px; height: 4px;
+        border-radius: 50%;
+        background: var(--cyan);
+        transform: translateY(-50%);
+      }
+    }
+    @media (max-width: 480px) {
+      .brand-text small { display: none; }
+      .header-actions .btn { display: none; }
+      .stats-strip { padding: 18px 4px; }
+      .stat { padding: 2px 10px; }
+      .stat span { font-size: 11px; }
+      .hero-stage { padding: 10px 0; }
+      .app-tabs { display: none; }
+      .app-topbar { justify-content: space-between; }
+      .app-body { grid-template-columns: 108px 1fr; }
+      .app-cards { grid-template-columns: 1fr; }
+      .app-card:nth-child(2) { display: none; }
+      .float-chip { display: none; }
+      .skin-preview .sprite { transform: scale(0.88) rotate(-5deg); margin-top: 2px; margin-bottom: 12px; }
+      .download-card { padding: 20px 18px; }
+      .project-top { margin-bottom: 28px; }
+      .hero-actions { flex-direction: column; align-items: stretch; }
+      .hero-actions .btn { width: 100%; }
+      .footer-links { gap: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+      .js .reveal { opacity: 1; transform: none; }
+    }
+  
+    /* ---------- Launcher site additions ---------- */
+    .inline-link {
+      color: #99f6e4;
+      border-bottom: 1px solid rgba(94, 234, 212, 0.3);
+      padding-bottom: 1px;
+      transition: border-color 0.2s ease;
+    }
+    .inline-link:hover { border-color: #99f6e4; }
+    .info-icon .step-index {
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: 0.02em;
+    }
+    .info-card:nth-child(4) .info-icon {
+      background: rgba(96, 165, 250, 0.09);
+      border-color: rgba(96, 165, 250, 0.2);
+      color: #93c5fd;
+    }
+    .info-card:nth-child(5) .info-icon {
+      background: rgba(45, 212, 191, 0.08);
+      border-color: rgba(45, 212, 191, 0.18);
+      color: #5eead4;
+    }
+    .changelog-cards .info-card { padding: 17px 22px; }
+    .changelog-cards .info-card p { line-height: 1.65; }
+    .release-points {
+      list-style: none;
+      margin: 22px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+    .release-points li {
+      position: relative;
+      padding-left: 22px;
+      color: #a9b9d2;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    .release-points li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .support-line {
+      margin: 20px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.9;
+    }
+    .support-line .copy-btn { vertical-align: middle; margin-left: 2px; }
+    @media (max-width: 680px) {
+      .changelog-cards .info-card { padding: 17px 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <a class="brand" href="#home" aria-label="HMD Launcher 首页">
+      <span class="brand-mark" aria-hidden="true">H</span>
+      <span class="brand-text">
+        <strong>HMD Launcher</strong>
+        <small>FOR HORIZON</small>
+      </span>
+    </a>
+    <nav class="nav" id="nav" aria-label="主导航">
+      <a href="#home" class="active">首页</a>
+      <a href="#features">功能</a>
+      <a href="#changelog">更新日志</a>
+      <a href="#download">下载</a>
+    </nav>
+    <div class="header-actions">
+      <a class="icon-btn" href="https://github.com/Four-u0321/HMD-Launcher" target="_blank" rel="noopener" aria-label="GitHub 仓库">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      </a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/Four-u0321/HMD-Launcher/releases/download/v1.2.0/HMD-Launcher-v1.2.0-win-x64.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+        下载 v1.2.0
+      </a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="nav">
+        <svg id="menuIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.2.0 正式版 · 开源免费</div>
+          <h1>一个更顺手的<br><span class="gradient-text">Horizon 启动器。</span></h1>
+          <p>HMD Launcher 面向 Horizon 打造：整合正版、离线与 LittleSkin 登录，支持实时 3D 皮肤预览、hmod 搜索下载和往期版本下载；v1.2.0 带来无边框圆角窗口、全新图标，以及 Windows 与 macOS 统一界面。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/Four-u0321/HMD-Launcher/releases/download/v1.2.0/HMD-Launcher-v1.2.0-win-x64.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+              下载 v1.2.0
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/Four-u0321/HMD-Launcher" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              查看源代码
+            </a>
+          </div>
+          <div class="hero-tags" aria-label="项目特性">
+            <span class="tag">Windows 7 SP1+ x64</span>
+            <span class="tag">macOS arm64 / x64</span>
+            <span class="tag">三端统一 UI</span>
+            <span class="tag">非官方粉丝作品</span>
+          </div>
+        </div>
+
+        <div class="hero-stage reveal reveal-delay-1" id="heroStage" aria-label="HMD Launcher 界面预览">
+          <div class="launcher-glow" aria-hidden="true"></div>
+          <div class="app-tilt" id="appTilt">
+            <div class="app-window">
+              <div class="app-topbar">
+                <div class="app-brand"><span class="mini-mark">H</span><span>HMD Launcher</span></div>
+                <div class="app-tabs" aria-hidden="true">
+                  <span class="active">首页</span><span>账户</span><span>下载安装</span><span>设置</span>
+                </div>
+                <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              </div>
+              <div class="app-body">
+                <aside class="app-side" aria-hidden="true">
+                  <div class="side-label">登录方式</div>
+                  <div class="login-option active"><span class="dot"></span>正版账户<span class="check">✓</span></div>
+                  <div class="login-option"><span class="dot"></span>离线登录</div>
+                  <div class="login-option"><span class="dot"></span>LittleSkin</div>
+                  <div class="skin-preview">
+                    <div class="sprite">
+                      <div class="head"><i class="eye l"></i><i class="eye r"></i></div>
+                      <div class="arm left"></div>
+                      <div class="arm right"></div>
+                      <div class="body"></div>
+                      <div class="leg left"></div>
+                      <div class="leg right"></div>
+                    </div>
+                    <div class="pedestal"></div>
+                    <div class="preview-caption">
+                      <span>3D 皮肤预览</span>
+                      <small>拖动旋转 · 滚轮缩放</small>
+                    </div>
+                  </div>
+                </aside>
+                <div class="app-main" aria-hidden="true">
+                  <div class="app-welcome">
+                    <div>
+                      <span class="tiny">WELCOME BACK</span>
+                      <h3>欢迎回来，玩家</h3>
+                    </div>
+                    <span class="ver-chip">v1.2.0</span>
+                  </div>
+                  <div class="app-cards">
+                    <div class="app-card primary">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                      <strong>hmod 搜索下载</strong>
+                      <span>600+ 官方模组</span>
+                    </div>
+                    <div class="app-card accent">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                      <strong>往期版本</strong>
+                      <span>200+ 历史版本</span>
+                    </div>
+                  </div>
+                  <div class="app-progress">
+                    <span>下载线路</span>
+                    <div class="bar"><i></i></div>
+                    <b>国内镜像</b>
+                  </div>
+                  <button class="app-launch" type="button" tabindex="-1">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+                    启动游戏
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="float-chip chip-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 7.5v9L12 21l7.5-4.5v-9L12 3Z"/><path d="M12 12 4.5 7.5M12 12l7.5-4.5M12 12v9"/></svg>
+            3D 皮肤预览
+          </div>
+          <div class="float-chip chip-2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+            国内镜像加速
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="stats-strip reveal" aria-label="项目数据">
+          <div class="stat"><b>v1.2.0</b><span>最新正式版本</span></div>
+          <div class="stat"><b>641</b><span>hmod 目录索引</span></div>
+          <div class="stat"><b>225+</b><span>往期版本可选</span></div>
+          <div class="stat"><b>Win / macOS</b><span>已发布平台</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="kicker">Features / 01</div>
+          <h2>需要的能力，都在一个窗口里</h2>
+          <p class="section-desc">从登录到启动，从皮肤到模组和版本下载，把 Horizon 常用功能做得更顺手。</p>
+        </div>
+
+        <div class="project-panel reveal">
+          <div class="features">
+            <article class="feature">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6.5v5c0 4.4 2.9 7.8 7 9.5 4.1-1.7 7-5.1 7-9.5v-5L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <h4>三种登录方式</h4>
+              <p>正版账户交给官方启动器验证，也支持离线登录与 LittleSkin / Yggdrasil 第三方登录，皮肤与 UUID 自动同步。</p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 7.5v9L12 21l7.5-4.5v-9L12 3Z"/><path d="M12 12 4.5 7.5M12 12l7.5-4.5M12 12v9"/></svg>
+              </div>
+              <h4>3D 皮肤预览</h4>
+              <p>GDI+ 实时渲染，支持 64×64 与 64×32 皮肤、Classic 与 Slim 模型，可拖动旋转、滚轮缩放查看细节，不依赖独立显卡。</p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5M16 4v5"/></svg>
+              </div>
+              <h4>无边框圆角界面</h4>
+              <p>顶部导航切换首页、账户、下载安装与设置；左侧集中登录方式与 3D 皮肤预览，右下角启动坞随时开始游戏。Windows 11 使用原生圆角，其他系统自动回退。</p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></svg>
+              </div>
+              <h4>hmod 搜索下载</h4>
+              <p>内置 641 条官方目录，可按名称、ID、简介或作者搜索并排序，自动限定兼容 26.4.1，下载后写入模组目录并自动启用。</p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+              </div>
+              <h4>往期版本下载</h4>
+              <p>收录 225+ 历史版本，可按发布类型与版本号筛选，支持自定义保存目录，并提供国内加速镜像与 SHA-256 校验。</p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+              </div>
+              <h4>国内网络友好</h4>
+              <p>下载链路支持国内镜像与自动切换，内置内存上限设置；Windows 端兼容 Windows 7 SP1 x64，macOS 端提供 Apple Silicon 与 Intel 两个架构。</p>
+            </article>
+          </div>
+
+          <div class="update-strip">
+            <span class="label">版本特性</span>
+            <span>Windows x64 单文件</span>
+            <span>macOS arm64 / x64</span>
+            <span>三端统一 UI</span>
+            <span>国内镜像加速</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section class="section" id="changelog">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="kicker">Release Notes / 02</div>
+          <h2>v1.2.0 更新内容</h2>
+          <p class="section-desc">无边框圆角窗口、下载安装页重新排版、全新应用图标，以及 Windows 与 macOS 统一界面。</p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-quote reveal">
+            <div>
+              <blockquote>圆角细节，<br><em>三端同一套界面。</em></blockquote>
+              <p class="bio">v1.2.0 把 Windows 端细节重新打磨：窗口加入圆角，下载安装页重新布局，图标焕新；同时发布 macOS 版，并让 Windows、macOS 与 Android 共享同一套液态玻璃风格 UI。</p>
+              <ul class="release-points">
+                <li>Windows 无边框圆角窗口，修复下载安装页文字遮挡按钮</li>
+                <li>全新紫蓝青渐变图标，同步 exe / icns / Web UI</li>
+                <li>Windows 与 macOS 双架构发布，Android 界面已同步</li>
+              </ul>
+            </div>
+            <div class="signature">
+              <div class="signature-name"><span class="line" aria-hidden="true"></span>v1.2.0 · 正式版</div>
+              <div class="social-row">
+                <a class="btn btn-primary btn-sm" href="https://github.com/Four-u0321/HMD-Launcher/releases/download/v1.2.0/HMD-Launcher-v1.2.0-win-x64.exe">下载新版</a>
+                <a class="btn btn-ghost btn-sm" href="https://github.com/Four-u0321/HMD-Launcher/releases/tag/v1.2.0" target="_blank" rel="noopener">完整发布说明</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="about-cards changelog-cards">
+            <article class="info-card reveal">
+              <div class="info-icon" aria-hidden="true"><span class="step-index">01</span></div>
+              <div>
+                <h3>无边框圆角窗口</h3>
+                <p>保留自绘顶栏拖动与最小化 / 关闭按钮，新增圆角处理：Windows 11 使用 DWM 原生圆角，其他系统通过 GDI Region 自动回退。</p>
+              </div>
+            </article>
+
+            <article class="info-card reveal reveal-delay-1">
+              <div class="info-icon" aria-hidden="true"><span class="step-index">02</span></div>
+              <div>
+                <h3>下载安装页重新排版</h3>
+                <p>页头说明文字改为固定宽度与单行省略，不再遮挡右侧页签与按钮；三个子页签改为独立卡片行，安装设置、步骤、进度与日志重新布局。</p>
+              </div>
+            </article>
+
+            <article class="info-card reveal reveal-delay-2">
+              <div class="info-icon" aria-hidden="true"><span class="step-index">03</span></div>
+              <div>
+                <h3>全新应用图标</h3>
+                <p>紫 → 蓝 → 青渐变圆角图标，白色玻璃质感 H 搭配青紫渐变光束与星光；同步更新 exe 图标、顶栏 Logo、macOS .icns 与共享 Web UI 图标。</p>
+              </div>
+            </article>
+
+            <article class="info-card reveal">
+              <div class="info-icon" aria-hidden="true"><span class="step-index">04</span></div>
+              <div>
+                <h3>三端统一 UI</h3>
+                <p>Windows、macOS 与 Android 使用同一套深蓝液态玻璃配色和顶部导航布局：顶部导航 + 左侧登录方式与 3D 皮肤预览 + 右下角启动坞。</p>
+              </div>
+            </article>
+
+            <article class="info-card reveal reveal-delay-1">
+              <div class="info-icon" aria-hidden="true"><span class="step-index">05</span></div>
+              <div>
+                <h3>macOS 版发布</h3>
+                <p>基于 Electron 45.8.3，提供 Apple Silicon（arm64）与 Intel（x64）两个独立压缩包；圆角窗口、深色界面与完整下载中心同步上线。</p>
+              </div>
+            </article>
+
+            <article class="info-card reveal reveal-delay-2">
+              <div class="info-icon" aria-hidden="true"><span class="step-index">06</span></div>
+              <div>
+                <h3>Android 版说明</h3>
+                <p>Android 版已完成同一套 Web UI 与图标同步，本轮暂未编译 APK；待 Android 版本发布后即可直接使用与 Windows / macOS 一致的界面。</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="project-panel reveal">
+          <div class="project-top" style="margin-bottom:0">
+            <div>
+              <div class="kicker">Download / 03</div>
+              <div class="project-title-row">
+                <div class="project-logo" aria-hidden="true">H</div>
+                <h3>获取 HMD Launcher</h3>
+              </div>
+              <p class="project-lead">HMD Launcher v1.2.0 现已发布：Windows x64 单文件版，以及 macOS Apple Silicon / Intel 两个架构版本。三端采用同一套界面风格，下载后即可使用；Windows 继续兼容 Windows 7 SP1 x64 及以上系统。</p>
+              <div class="project-meta">
+                <span class="meta-pill">Windows x64 · 约 61.4 MB</span>
+                <span class="meta-pill">macOS arm64 / x64</span>
+                <span class="meta-pill">三端统一 UI</span>
+                <span class="meta-pill">开源免费</span>
+              </div>
+              <div class="project-actions">
+                <a class="btn btn-ghost" href="https://github.com/Four-u0321/HMD-Launcher" target="_blank" rel="noopener">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                  查看源代码
+                </a>
+                <a class="btn btn-ghost" href="https://github.com/Four-u0321/HMD-Launcher/releases/tag/v1.2.0" target="_blank" rel="noopener">
+                  发布说明
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                </a>
+              </div>
+              <p class="support-line">作者：否儿哟 · <a class="inline-link" href="https://space.bilibili.com/585915065/" target="_blank" rel="noopener">B站主页</a> · 粉丝群 1070539712 <button class="copy-btn" id="copyFan" type="button" data-copy="1070539712"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>复制群号</span></button></p>
+              <p class="download-note" style="margin-top:14px">Android 版：共享 UI 与图标已同步，APK 暂未编译发布。</p>
+            </div>
+
+            <aside class="download-card" aria-label="最新版本下载">
+              <div class="download-head">
+                <span class="label">Latest Release</span>
+                <span class="version-badge">已发布</span>
+              </div>
+              <div class="version-number">
+                <strong>v1.2.0</strong>
+                <span>正式版</span>
+              </div>
+              <ul class="spec-list">
+                <li><span>运行平台</span><b>Windows x64 · macOS arm64 / x64</b></li>
+                <li><span>Windows 要求</span><b>Windows 7 SP1 / 8.1 / 10 / 11</b></li>
+                <li><span>文件体积</span><b>Win 61.4 MB · Mac 115 / 121 MB</b></li>
+                <li><span>运行环境</span><b>Win 自包含 · Mac Electron 45</b></li>
+                <li><span>界面风格</span><b>三端统一液态玻璃 UI</b></li>
+              </ul>
+              <div class="download-actions">
+                <a class="btn btn-primary btn-block" href="https://github.com/Four-u0321/HMD-Launcher/releases/download/v1.2.0/HMD-Launcher-v1.2.0-win-x64.exe">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+                  下载 Windows x64 版
+                </a>
+                <a class="btn btn-ghost btn-block" href="https://github.com/Four-u0321/HMD-Launcher/releases/download/v1.2.0/HMD-Launcher-1.2.0-macOS-arm64.zip">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+                  下载 macOS Apple Silicon 版
+                </a>
+                <a class="btn btn-ghost btn-block" href="https://github.com/Four-u0321/HMD-Launcher/releases/download/v1.2.0/HMD-Launcher-1.2.0-macOS-x64.zip">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+                  下载 macOS Intel 版
+                </a>
+                <a class="btn btn-ghost btn-block" href="https://github.com/Four-u0321/HMD-Launcher/releases/tag/v1.2.0" target="_blank" rel="noopener">前往 GitHub Release</a>
+              </div>
+              <p class="download-note">免费 · 开源 · 从 GitHub Releases 获取最新版本</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-main">
+        <a class="footer-brand" href="#home">
+          <span class="brand-mark" aria-hidden="true">H</span>
+          HMD Launcher · for Horizon
+        </a>
+        <nav class="footer-links" aria-label="页脚导航">
+          <a href="#home">首页</a>
+          <a href="#features">功能</a>
+          <a href="#changelog">更新日志</a>
+          <a href="#download">下载</a>
+          <a href="https://github.com/Four-u0321/HMD-Launcher" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://space.bilibili.com/585915065/" target="_blank" rel="noopener">B站</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>© <span id="year">2026</span> HMD Launcher · 作者：否儿哟 · 项目页面：four-u0321.github.io/HMD-Launcher</p>
+        <p>非官方粉丝作品，与 Horizon 官方、Mojang Studios、Microsoft 均无关联。</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+    (function () {
+      var header = document.getElementById('siteHeader');
+      var nav = document.getElementById('nav');
+      var menuToggle = document.getElementById('menuToggle');
+      var menuIcon = document.getElementById('menuIcon');
+      var toast = document.getElementById('toast');
+      var toastTimer;
+
+      function onScroll() {
+        if (header) header.classList.toggle('scrolled', window.scrollY > 12);
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      function closeMenu() {
+        if (!nav || !menuToggle) return;
+        nav.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+        menuToggle.setAttribute('aria-label', '打开导航菜单');
+        if (menuIcon) menuIcon.innerHTML = '<path d="M4 7h16M4 12h16M4 17h16"/>';
+      }
+
+      if (menuToggle && nav) {
+        menuToggle.addEventListener('click', function () {
+          var isOpen = nav.classList.toggle('open');
+          menuToggle.setAttribute('aria-expanded', String(isOpen));
+          menuToggle.setAttribute('aria-label', isOpen ? '关闭导航菜单' : '打开导航菜单');
+          if (menuIcon) {
+            menuIcon.innerHTML = isOpen
+              ? '<path d="m6 6 12 12M18 6 6 18"/>'
+              : '<path d="M4 7h16M4 12h16M4 17h16"/>';
+          }
+        });
+        nav.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', closeMenu);
+        });
+        document.addEventListener('click', function (event) {
+          if (!nav.classList.contains('open')) return;
+          var path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+          if (path.indexOf(nav) !== -1 || path.indexOf(menuToggle) !== -1) return;
+          if (nav.contains(event.target) || menuToggle.contains(event.target)) return;
+          closeMenu();
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') closeMenu();
+        });
+      }
+
+      // Scroll reveal
+      var revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        var revealObserver = new IntersectionObserver(function (entries, observer) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in-view');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
+        revealEls.forEach(function (el) { revealObserver.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add('in-view'); });
+      }
+
+      // Active nav link
+      var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+      var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav a[href^="#"]'));
+      if ('IntersectionObserver' in window && sections.length) {
+        var sectionObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var id = entry.target.id;
+            navLinks.forEach(function (link) {
+              link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+            });
+          });
+        }, { rootMargin: '-40% 0px -52% 0px', threshold: 0 });
+        sections.forEach(function (section) { sectionObserver.observe(section); });
+      }
+
+      // Subtle pointer tilt on launcher mockup
+      var stage = document.getElementById('heroStage');
+      var tilt = document.getElementById('appTilt');
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (stage && tilt && !reduceMotion && window.matchMedia('(hover: hover)').matches) {
+        stage.addEventListener('pointermove', function (event) {
+          var rect = stage.getBoundingClientRect();
+          var px = (event.clientX - rect.left) / rect.width - 0.5;
+          var py = (event.clientY - rect.top) / rect.height - 0.5;
+          tilt.style.setProperty('--ry', (px * 7).toFixed(2) + 'deg');
+          tilt.style.setProperty('--rx', (-py * 5).toFixed(2) + 'deg');
+        });
+        stage.addEventListener('pointerleave', function () {
+          tilt.style.setProperty('--ry', '0deg');
+          tilt.style.setProperty('--rx', '0deg');
+        });
+      }
+
+      // Toast + copy fan group
+      function showToast(message) {
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add('show');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { toast.classList.remove('show'); }, 2200);
+      }
+
+      var copyBtn = document.getElementById('copyFan');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          var text = copyBtn.getAttribute('data-copy') || '1070539712';
+          var label = copyBtn.querySelector('span');
+          function done() {
+            if (label) label.textContent = '已复制';
+            showToast('粉丝群号已复制：' + text);
+            window.setTimeout(function () { if (label) label.textContent = '复制群号'; }, 1800);
+          }
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+          } else {
+            fallbackCopy(text, done);
+          }
+        });
+      }
+
+      function fallbackCopy(text, callback) {
+        var textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try { document.execCommand('copy'); callback(); }
+        catch (err) { showToast('复制失败，请手动记下群号：' + text); }
+        document.body.removeChild(textarea);
+      }
+
+      var yearEl = document.getElementById('year');
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+    })();
+  </script>
+</body>
+</html>
