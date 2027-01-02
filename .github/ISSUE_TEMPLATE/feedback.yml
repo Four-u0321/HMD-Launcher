@@ -1,0 +1,57 @@
+name: 反馈工单
+description: 提交 HMD Launcher 的 Bug、使用问题或功能建议；提交后会进入 GitHub 工单列表，并同步发送到作者 QQ 邮箱 1908841046@qq.com。
+title: "[反馈工单] "
+labels: ["反馈工单"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## HMD Launcher 反馈工单
+        请填写反馈者的 QQ、反馈标题和反馈内容，也可以上传截图、日志或压缩包等附件。
+        提交后工单会公开显示在本仓库的 Issues 中，并自动同步发送到作者 QQ 邮箱。
+
+        > 工单内容公开可见，请勿填写账号密码、正版令牌等隐私信息。
+
+  - type: input
+    id: qq
+    attributes:
+      label: 反馈者 QQ
+      description: 请填写你的 QQ 号，方便作者联系你确认问题（会显示在公开的 GitHub 工单中）。
+      placeholder: 例如：123456789
+    validations:
+      required: true
+      min_length: 5
+
+  - type: input
+    id: feedback_title
+    attributes:
+      label: 反馈标题
+      description: 用一句话概括你遇到的问题或建议。
+      placeholder: 例如：启动游戏后窗口黑屏 / 希望增加 XX 功能
+    validations:
+      required: true
+      min_length: 2
+
+  - type: textarea
+    id: content
+    attributes:
+      label: 反馈内容
+      description: 请描述问题现象、复现步骤、期望结果，以及 HMD Launcher 版本号和系统信息。
+      placeholder: |
+        问题描述：
+        复现步骤：
+        期望结果：
+        HMD Launcher 版本：
+        系统版本：
+    validations:
+      required: true
+      min_length: 5
+
+  - type: upload
+    id: attachments
+    attributes:
+      label: 附件（可选）
+      description: 可直接拖拽或点击上传截图、日志、压缩包等附件。图片 ≤10 MB，日志 / 压缩包 / 文档 ≤25 MB，视频 ≤100 MB。
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.svg,.log,.txt,.json,.csv,.py,.js,.ts,.zip,.gz,.pdf,.docx,.xlsx,.pptx,.mp4,.mov,.webm"

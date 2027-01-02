@@ -1,0 +1,97 @@
+name: Feedback Ticket Notify
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  notify:
+    if: startsWith(github.event.issue.title, '[反馈工单]') || contains(github.event.issue.body || '', '### 反馈者 QQ')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add 反馈工单 label
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const label = '反馈工单';
+            try {
+              await github.rest.issues.getLabel({ owner: context.repo.owner, repo: context.repo.repo, name: label });
+            } catch (e) {
+              if (e.status === 404) {
+                await github.rest.issues.createLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  name: label,
+                  color: '6f42c1',
+                  description: 'HMD Launcher 用户反馈工单',
+                });
+              }
+            }
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: [label],
+            });
+
+      - name: Check QQ SMTP secret
+        id: smtp
+        env:
+          QQ_SMTP_PASSWORD: ${{ secrets.QQ_SMTP_PASSWORD }}
+        run: |
+          if [ -n "$QQ_SMTP_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::未配置 QQ_SMTP_PASSWORD，已跳过 QQ 邮件通知；工单仍保存在 GitHub Issues。"
+          fi
+
+      - name: Send feedback ticket to QQ Mail
+        if: steps.smtp.outputs.enabled == 'true'
+        env:
+          QQ_SMTP_USER: "1908841046@qq.com"
+          QQ_SMTP_PASSWORD: ${{ secrets.QQ_SMTP_PASSWORD }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import smtplib
+          from email.message import EmailMessage
+
+          user = os.environ['QQ_SMTP_USER']
+          password = os.environ['QQ_SMTP_PASSWORD']
+          number = os.environ['ISSUE_NUMBER']
+          title = os.environ['ISSUE_TITLE']
+          url = os.environ['ISSUE_URL']
+          author = os.environ['ISSUE_USER']
+          body = os.environ.get('ISSUE_BODY') or ''
+
+          msg = EmailMessage()
+          msg['From'] = f'HMD Launcher Feedback <{user}>'
+          msg['To'] = '1908841046@qq.com'
+          msg['Subject'] = f'[HMD 反馈工单 #{number}] {title}'
+          msg.set_content(
+              'HMD Launcher 收到新的反馈工单\n\n'
+              f'工单编号：#{number}\n'
+              f'反馈标题：{title}\n'
+              f'提交者 GitHub：{author}\n'
+              f'工单链接：{url}\n\n'
+              '---------- 反馈内容 ----------\n'
+              f'{body}\n\n'
+              '----------\n'
+              '附件（如有）已随工单保存在 GitHub Issue 中，可点击上方工单链接查看或下载。\n'
+          )
+
+          with smtplib.SMTP_SSL('smtp.qq.com', 465, timeout=30) as smtp:
+              smtp.login(user, password)
+              smtp.send_message(msg)
+          print(f'Feedback ticket #{number} sent to {msg["To"]}')
+          PY
