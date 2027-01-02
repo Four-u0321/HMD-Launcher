@@ -1,13 +1,12 @@
 name: 反馈工单
 description: 提交 HMD Launcher 的 Bug、使用问题或功能建议；提交后会进入 GitHub 工单列表，并同步发送到作者 QQ 邮箱 1908841046@qq.com。
-title: "[反馈工单] "
 labels: ["反馈工单"]
 body:
   - type: markdown
     attributes:
       value: |
         ## HMD Launcher 反馈工单
-        请填写反馈者的 QQ、反馈标题和反馈内容，也可以上传截图、日志或压缩包等附件。
+        请在上方标题栏填写反馈标题，并填写反馈者的 QQ、反馈内容，也可以上传截图、日志或压缩包等附件。
         提交后工单会公开显示在本仓库的 Issues 中，并自动同步发送到作者 QQ 邮箱。
 
         > 工单内容公开可见，请勿填写账号密码、正版令牌等隐私信息。
@@ -21,16 +20,6 @@ body:
     validations:
       required: true
       min_length: 5
-
-  - type: input
-    id: feedback_title
-    attributes:
-      label: 反馈标题
-      description: 用一句话概括你遇到的问题或建议。
-      placeholder: 例如：启动游戏后窗口黑屏 / 希望增加 XX 功能
-    validations:
-      required: true
-      min_length: 2
 
   - type: textarea
     id: content

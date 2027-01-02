@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   notify:
-    if: startsWith(github.event.issue.title, '[反馈工单]') || contains(github.event.issue.body || '', '### 反馈者 QQ')
+    if: contains(github.event.issue.body || '', '### 反馈者 QQ')
     runs-on: ubuntu-latest
     steps:
       - name: Add 反馈工单 label
