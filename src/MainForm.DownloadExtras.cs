@@ -35,8 +35,8 @@ internal sealed partial class MainForm
     private readonly Label _lblModStats = new();
     private readonly FlatProgressBar _modProgress = new();
     private FlatButton _btnModAction = null!;
-    private readonly Font _modIconFont = new(Theme.UiFamily, 13f, FontStyle.Bold);
-    private readonly Font _modBadgeFont = new(Theme.UiFamily, 7.5f, FontStyle.Bold);
+    private readonly Font _modIconFont = Theme.F(13f, FontStyle.Bold);
+    private readonly Font _modBadgeFont = Theme.F(7.5f, FontStyle.Bold);
 
     private List<ModProject> _modProjects = new();
     private List<ModProject> _modFiltered = new();
@@ -181,7 +181,7 @@ internal sealed partial class MainForm
         var cardDetail = MakeCard(528, 56, 312, 384);
         panel.Controls.Add(cardDetail);
 
-        _lblModName.Font = new Font(Theme.UiFamily, 10.5f, FontStyle.Bold);
+        _lblModName.Font = Theme.F(10.5f, FontStyle.Bold);
         _lblModName.BackColor = Color.Transparent;
         _lblModName.ForeColor = Theme.Text;
         _lblModName.AutoEllipsis = true;
@@ -477,11 +477,12 @@ internal sealed partial class MainForm
         if (e.Index < 0 || e.Index >= _modFiltered.Count) return;
         var p = _modFiltered[e.Index];
         bool selected = (e.State & DrawItemState.Selected) != 0;
-        var row = new RectangleF(e.Bounds.X + 4, e.Bounds.Y + 3, e.Bounds.Width - 8, e.Bounds.Height - 6);
+        float k = UiScale.Scale;
+        var row = new RectangleF(e.Bounds.X + 4 * k, e.Bounds.Y + 3 * k, e.Bounds.Width - 8 * k, e.Bounds.Height - 6 * k);
 
         if (selected)
         {
-            using var path = Theme.RoundRect(row, 10f);
+            using var path = Theme.RoundRect(row, UiScale.SF(10f));
             using (var brush = new LinearGradientBrush(row, Color.FromArgb(64, 124, 92, 255), Color.FromArgb(30, 34, 211, 238), LinearGradientMode.Horizontal))
                 g.FillPath(brush, path);
             using var pen = new Pen(Color.FromArgb(96, 156, 138, 255), 1f);
@@ -489,23 +490,23 @@ internal sealed partial class MainForm
         }
 
         // 图标：按 ID 稳定的渐变色 + 首字母
-        var icon = new RectangleF(row.X + 8, row.Y + 10, 40, 40);
+        var icon = new RectangleF(row.X + 8 * k, row.Y + 10 * k, 40 * k, 40 * k);
         Color baseColor = ModMonogramColor(p.Id);
-        using (var iconPath = Theme.RoundRect(icon, 10f))
+        using (var iconPath = Theme.RoundRect(icon, UiScale.SF(10f)))
         using (var brush = new LinearGradientBrush(icon, Theme.Blend(baseColor, Color.White, 0.22f), Theme.Blend(baseColor, Color.Black, 0.18f), LinearGradientMode.ForwardDiagonal))
             g.FillPath(brush, iconPath);
         string initial = p.Name.Length > 0 ? p.Name[..1].ToUpperInvariant() : "?";
         using (var ib = new SolidBrush(Color.White))
         using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            g.DrawString(initial, _modIconFont, ib, new RectangleF(icon.X, icon.Y - 1, icon.Width, icon.Height), sf);
+            g.DrawString(initial, _modIconFont, ib, new RectangleF(icon.X, icon.Y - k, icon.Width, icon.Height), sf);
 
-        int x = (int)row.X + 56;
-        int rightX = (int)row.Right - 88;
+        int x = (int)(row.X + 56 * k);
+        int rightX = (int)(row.Right - 88 * k);
 
         // 类型徽标
         string kindText = p.IsNative ? "原生" : "内容";
-        var pill = new RectangleF(x, row.Y + 9, 38, 18);
-        using (var pillPath = Theme.RoundRect(pill, 6f))
+        var pill = new RectangleF(x, row.Y + 9 * k, 38 * k, 18 * k);
+        using (var pillPath = Theme.RoundRect(pill, UiScale.SF(6f)))
         {
             Color pc = p.IsNative ? Theme.Accent2 : Theme.Success;
             using var pb = new SolidBrush(Color.FromArgb(p.IsNative ? 34 : 32, pc));
@@ -515,24 +516,24 @@ internal sealed partial class MainForm
         }
         using (var kb = new SolidBrush(p.IsNative ? Color.FromArgb(165, 243, 252) : Color.FromArgb(167, 243, 208)))
         using (var ksf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            g.DrawString(kindText, _modBadgeFont, kb, new RectangleF(pill.X, pill.Y - 0.5f, pill.Width, pill.Height), ksf);
+            g.DrawString(kindText, _modBadgeFont, kb, new RectangleF(pill.X, pill.Y - 0.5f * k, pill.Width, pill.Height), ksf);
 
         // 名称与简介
-        var nameRect = new Rectangle(x + 44, (int)row.Y + 7, Math.Max(20, rightX - x - 48), 20);
+        var nameRect = new Rectangle(x + UiScale.S(44), (int)(row.Y + 7 * k), Math.Max(20, rightX - x - UiScale.S(48)), UiScale.S(20));
         TextRenderer.DrawText(g, p.Name, Theme.FontUiBold, nameRect, Theme.Text,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
-        var sumRect = new Rectangle(x, (int)row.Y + 30, Math.Max(20, rightX - x), 19);
+        var sumRect = new Rectangle(x, (int)(row.Y + 30 * k), Math.Max(20, rightX - x), UiScale.S(19));
         TextRenderer.DrawText(g, p.Summary, Theme.FontSmall, sumRect, Color.FromArgb(139, 152, 172),
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
 
         // 右侧：下载量 + 最新兼容版本
-        var dlRect = new Rectangle(rightX, (int)row.Y + 8, Math.Max(20, (int)row.Right - rightX - 8), 18);
+        var dlRect = new Rectangle(rightX, (int)(row.Y + 8 * k), Math.Max(20, (int)(row.Right - rightX - 8 * k)), UiScale.S(18));
         TextRenderer.DrawText(g, "↓ " + FormatCompact(p.Downloads), Theme.FontSmall, dlRect, Color.FromArgb(154, 166, 186),
             TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
         bool supports = p.Supports(_gameVersion);
         var ver = p.PickDefaultVersion(_gameVersion);
         string verText = supports && ver is not null ? "v" + ver.Version : (ver is null ? "" : $"仅 {ver.Game}");
-        var verRect = new Rectangle(rightX, (int)row.Y + 29, Math.Max(20, (int)row.Right - rightX - 8), 18);
+        var verRect = new Rectangle(rightX, (int)(row.Y + 29 * k), Math.Max(20, (int)(row.Right - rightX - 8 * k)), UiScale.S(18));
         TextRenderer.DrawText(g, verText, Theme.FontSmall, verRect, supports ? Color.FromArgb(139, 152, 172) : Theme.Warn,
             TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
     }
@@ -1030,10 +1031,11 @@ internal sealed partial class MainForm
         if (e.Index < 0 || e.Index >= _histFiltered.Count) return;
         var item = _histFiltered[e.Index];
         bool selected = (e.State & DrawItemState.Selected) != 0;
-        var row = new RectangleF(e.Bounds.X + 4, e.Bounds.Y + 3, e.Bounds.Width - 8, e.Bounds.Height - 6);
+        float k = UiScale.Scale;
+        var row = new RectangleF(e.Bounds.X + 4 * k, e.Bounds.Y + 3 * k, e.Bounds.Width - 8 * k, e.Bounds.Height - 6 * k);
         if (selected)
         {
-            using var path = Theme.RoundRect(row, 9f);
+            using var path = Theme.RoundRect(row, UiScale.SF(9f));
             using (var brush = new LinearGradientBrush(row, Color.FromArgb(62, 124, 92, 255), Color.FromArgb(30, 34, 211, 238), LinearGradientMode.Horizontal))
                 g.FillPath(brush, path);
             using var pen = new Pen(Color.FromArgb(96, 156, 138, 255), 1f);
@@ -1042,12 +1044,12 @@ internal sealed partial class MainForm
 
         int y = (int)row.Y;
         int h = (int)row.Height;
-        TextRenderer.DrawText(g, item.DisplayName, Theme.FontUiBold, new Rectangle(14, y, 270, h), Theme.Text,
+        TextRenderer.DrawText(g, item.DisplayName, Theme.FontUiBold, new Rectangle(UiScale.S(14), y, UiScale.S(270), h), Theme.Text,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
 
         // 类型徽标
-        var pill = new RectangleF(292, y + (h - 20) / 2f, 52, 20);
-        using (var pp = Theme.RoundRect(pill, 7f))
+        var pill = new RectangleF(UiScale.SF(292f), y + (h - UiScale.S(20)) / 2f, UiScale.SF(52f), UiScale.SF(20f));
+        using (var pp = Theme.RoundRect(pill, UiScale.SF(7f)))
         {
             Color pc = item.IsLauncher ? Theme.Accent : Theme.Accent2;
             using var pb = new SolidBrush(Color.FromArgb(36, pc));
@@ -1057,14 +1059,14 @@ internal sealed partial class MainForm
         }
         using (var kb = new SolidBrush(item.IsLauncher ? Color.FromArgb(208, 200, 255) : Color.FromArgb(165, 243, 252)))
         using (var ksf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            g.DrawString(item.KindLabel, Theme.FontSmall, kb, new RectangleF(pill.X, pill.Y - 0.5f, pill.Width, pill.Height), ksf);
+            g.DrawString(item.KindLabel, Theme.FontSmall, kb, new RectangleF(pill.X, pill.Y - 0.5f * k, pill.Width, pill.Height), ksf);
 
-        TextRenderer.DrawText(g, item.PublishedDate, Theme.FontSmall, new Rectangle(376, y, 122, h), Color.FromArgb(176, 189, 208),
+        TextRenderer.DrawText(g, item.PublishedDate, Theme.FontSmall, new Rectangle(UiScale.S(376), y, UiScale.S(122), h), Color.FromArgb(176, 189, 208),
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-        TextRenderer.DrawText(g, DownloadEngine.FormatSize(item.Size), Theme.FontSmall, new Rectangle(512, y, 76, h), Color.FromArgb(176, 189, 208),
+        TextRenderer.DrawText(g, DownloadEngine.FormatSize(item.Size), Theme.FontSmall, new Rectangle(UiScale.S(512), y, UiScale.S(76), h), Color.FromArgb(176, 189, 208),
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-        int fileW = Math.Max(40, e.Bounds.Width - 594 - 8);
-        TextRenderer.DrawText(g, item.FileName, Theme.FontSmall, new Rectangle(594, y, fileW, h), Color.FromArgb(122, 138, 160),
+        int fileW = Math.Max(UiScale.S(40), e.Bounds.Width - UiScale.S(594 + 8));
+        TextRenderer.DrawText(g, item.FileName, Theme.FontSmall, new Rectangle(UiScale.S(594), y, fileW, h), Color.FromArgb(122, 138, 160),
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
     }
 

@@ -36,16 +36,23 @@ internal static class Theme
         return SystemFonts.DefaultFont.FontFamily.Name;
     }
 
-    public static readonly Font FontUi = new(UiFamily, 9.5f, FontStyle.Regular);
-    public static readonly Font FontUiBold = new(UiFamily, 9.5f, FontStyle.Bold);
-    public static readonly Font FontSmall = new(UiFamily, 8.5f, FontStyle.Regular);
-    public static readonly Font FontSmallBold = new(UiFamily, 8.5f, FontStyle.Bold);
-    public static readonly Font FontInput = new(UiFamily, 10.5f, FontStyle.Regular);
-    public static readonly Font FontTitle = new(UiFamily, 21f, FontStyle.Bold);
-    public static readonly Font FontSub = new(UiFamily, 10f, FontStyle.Regular);
-    public static readonly Font FontStep = new(UiFamily, 10f, FontStyle.Bold);
-    public static readonly Font FontButton = new(UiFamily, 10f, FontStyle.Bold);
-    public static readonly Font FontMono = new(MonoFamily, 9f, FontStyle.Regular);
+    /// <summary>按设计点数（96 DPI 下的 pt）创建随界面整体缩放的像素字体，避免系统 DPI 与控件布局不同步。</summary>
+    public static Font F(float designPoints, FontStyle style = FontStyle.Regular) =>
+        new(UiFamily, Math.Max(1f, designPoints * 96f / 72f * UiScale.Scale), style, GraphicsUnit.Pixel);
+
+    public static Font MonoF(float designPoints, FontStyle style = FontStyle.Regular) =>
+        new(MonoFamily, Math.Max(1f, designPoints * 96f / 72f * UiScale.Scale), style, GraphicsUnit.Pixel);
+
+    public static readonly Font FontUi = F(9.5f, FontStyle.Regular);
+    public static readonly Font FontUiBold = F(9.5f, FontStyle.Bold);
+    public static readonly Font FontSmall = F(8.5f, FontStyle.Regular);
+    public static readonly Font FontSmallBold = F(8.5f, FontStyle.Bold);
+    public static readonly Font FontInput = F(10.5f, FontStyle.Regular);
+    public static readonly Font FontTitle = F(21f, FontStyle.Bold);
+    public static readonly Font FontSub = F(10f, FontStyle.Regular);
+    public static readonly Font FontStep = F(10f, FontStyle.Bold);
+    public static readonly Font FontButton = F(10f, FontStyle.Bold);
+    public static readonly Font FontMono = MonoF(9f, FontStyle.Regular);
 
     public static Color Blend(Color a, Color b, float t)
     {

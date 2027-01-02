@@ -2,7 +2,7 @@ import { native } from './native.js';
 import { b64ToUtf8, bytesToB64, normalizeUuid } from './util.js';
 import { makeAvatarDataUrl, validateSkinDataUrl, validateCapeDataUrl } from './skins.js';
 
-const UA = 'HMDLauncher/1.2.1 (HMD Launcher)';
+const UA = 'HMDLauncher/1.2.2 (HMD Launcher)';
 const NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
 
 function parseJson(text) {

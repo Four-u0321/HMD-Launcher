@@ -6,11 +6,11 @@
 - 作者：**否儿哟**
 - B站主页：<https://space.bilibili.com/585915065/>
 - 粉丝群：**1070539712**
-- 当前版本：**v1.2.1**（正版账号 ID 绑定 + 正版皮肤 / 披风 3D 预览；Windows 无边框圆角窗口 + macOS Electron 版；Android 共享 UI 同步；Windows 7 兼容）
+- 当前版本：**v1.2.2**（高 DPI / 多分辨率自适应修复；Windows 无边框圆角窗口 + macOS Electron 版；Android 共享 UI 同步；Windows 7 兼容）
 - 许可证：MIT（HMD 自身代码；第三方声明见 [NOTICE](NOTICE)）
 - 性质：**非官方粉丝作品**，与 Horizon 官方、Mojang Studios、Microsoft 均无关联
 
-> **v1.2.1 更新摘要**：新增「正版账号 ID 绑定」——在账户页输入 Minecraft Java 版正版游戏名或 UUID，从 Mojang 公开档案获取正版皮肤与披风，并直接加载到 3D 皮肤预览（支持披风背面渲染、Classic / Slim 模型，HMD 不读取、不保存 Microsoft 令牌）；正版账户头像、列表与首页信息同步更新；Windows / macOS / Android 共享界面与功能同步升级。完整说明见 [docs/release-notes-v1.2.1.md](docs/release-notes-v1.2.1.md)。
+> **v1.2.2 更新摘要**：修复不同设备分辨率与高 DPI 下的界面错乱——按系统 DPI 与可用屏幕区域统一缩放字体、控件、窗口与弹窗，解决字体过大、文字重叠和按钮被遮挡；同步修复第三方登录弹窗「显示密码」开关、下载安装页与 hmod / 往期版本列表的缩放对齐；Windows / macOS / Android 共享界面与版本号同步升级。完整说明见 [docs/release-notes-v1.2.2.md](docs/release-notes-v1.2.2.md)。
 
 > 仓库地址：<https://github.com/Four-u0321/HMD-Launcher>（仓库名 `HMD-Launcher`）。  
 > 发布到 GitHub 的完整步骤见 [docs/GitHub发布步骤.md](docs/GitHub发布步骤.md)。

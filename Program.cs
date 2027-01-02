@@ -10,9 +10,10 @@ internal static class Program
     {
         // Windows 7 默认不会启用 TLS 1.2，先打开以保证 LittleSkin / GitHub / 镜像站 HTTPS 可用。
         try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
-        try { Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); } catch { }
+        try { Application.SetHighDpiMode(HighDpiMode.SystemAware); } catch { }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        UiScale.Initialize();
         Application.ThreadException += (_, e) =>
         {
             MessageBox.Show(

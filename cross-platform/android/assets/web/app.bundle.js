@@ -566,13 +566,13 @@
         return {
           platform: "android",
           arch: d.arch || "arm64",
-          version: "1.2.1",
+          version: "1.2.2",
           dataDir: "\u5E94\u7528\u79C1\u6709\u5B58\u50A8 / \u516C\u5171\u4E0B\u8F7D\u76EE\u5F55",
           device: d.model || "Android",
           sdk: d.sdk || 0
         };
       }
-      return { platform: "web", arch: "x64", version: "1.2.1", dataDir: "\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\uFF08\u9884\u89C8\u6A21\u5F0F\uFF09", device: navigator.userAgent || "\u6D4F\u89C8\u5668" };
+      return { platform: "web", arch: "x64", version: "1.2.2", dataDir: "\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\uFF08\u9884\u89C8\u6A21\u5F0F\uFF09", device: navigator.userAgent || "\u6D4F\u89C8\u5668" };
     },
     async httpText(method, url, headers = {}, body = null, timeoutMs = 3e4) {
       if (electron) {
@@ -26480,7 +26480,7 @@ void main() {
 
   // web/js/yggdrasil.js
   var DEFAULT_YGG_SERVER = "https://littleskin.cn/api/yggdrasil";
-  var UA = "HMDLauncher/1.2.1 (HMD Launcher)";
+  var UA = "HMDLauncher/1.2.2 (HMD Launcher)";
   function normalizeServer(raw) {
     let s = String(raw || "").trim().replace(/\/+$/, "");
     if (!s) return DEFAULT_YGG_SERVER;
@@ -26693,7 +26693,7 @@ void main() {
   }
 
   // web/js/mojang.js
-  var UA2 = "HMDLauncher/1.2.1 (HMD Launcher)";
+  var UA2 = "HMDLauncher/1.2.2 (HMD Launcher)";
   var NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
   function parseJson2(text) {
     try {
@@ -27191,7 +27191,7 @@ void main() {
       for (let page2 = 1; page2 <= 3; page2++) {
         onProgress?.(`\u6B63\u5728\u83B7\u53D6\u5F80\u671F\u7248\u672C\u5217\u8868\uFF08\u7B2C ${page2}/3 \u9875\uFF09\u2026`);
         const r = await fetchTextSmart(API_BASE + page2, {
-          headers: { "Accept": "application/vnd.github+json", "User-Agent": "HMDLauncher/1.2.1" },
+          headers: { "Accept": "application/vnd.github+json", "User-Agent": "HMDLauncher/1.2.2" },
           setting,
           forApi: true
         });
@@ -27392,11 +27392,11 @@ void main() {
       <div class="dl-card-head">
         <div class="dl-ico">${icon("android")}</div>
         <div class="grow">
-          <div class="dl-title">Android \u7248 HMD Launcher v1.2.1</div>
+          <div class="dl-title">Android \u7248 HMD Launcher v1.2.2</div>
           <div class="dl-desc">\u4F60\u6B63\u5728\u4F7F\u7528 Android \u7248\u3002\u5B83\u53EF\u4EE5\u7BA1\u7406\u79BB\u7EBF\u8D26\u6237\u4E0E LittleSkin / Yggdrasil \u8D26\u6237\u3001\u9884\u89C8 3D \u76AE\u80A4\u3001\u641C\u7D22\u5E76\u4E0B\u8F7D hmod\u3001\u6D4F\u89C8\u4E0E\u4E0B\u8F7D Horizon \u5F80\u671F\u7248\u672C\u3002</div>
         </div>
       </div>
-      <div class="dl-meta"><span class="chip accent">\u5F53\u524D\u8BBE\u5907</span><span class="chip">Android</span><span class="chip cyan">v1.2.1</span></div>
+      <div class="dl-meta"><span class="chip accent">\u5F53\u524D\u8BBE\u5907</span><span class="chip">Android</span><span class="chip cyan">v1.2.2</span></div>
       <div class="dl-actions">
         <button class="btn" data-dltab-jump="hmod">${icon("search")}\u53BB\u641C\u7D22 hmod</button>
         <button class="btn" data-dltab-jump="releases">${icon("layers")}\u6D4F\u89C8\u5F80\u671F\u7248\u672C</button>
@@ -27407,8 +27407,8 @@ void main() {
       <div class="dl-card-head">
         <div class="dl-ico">${icon("monitor")}</div>
         <div class="grow">
-          <div class="dl-title">HMD Launcher v1.2.1 \u684C\u9762\u7248</div>
-          <div class="dl-desc">Windows \u7248\u8BF7\u4F7F\u7528 HMD-Launcher-v1.2.1-win-x64.exe\uFF1BmacOS \u7248\u8BF7\u9009\u62E9 Intel \u6216 Apple Silicon \u5BF9\u5E94\u538B\u7F29\u5305\u3002\u5F53\u524D\u4E3A\u6D4F\u89C8\u5668\u9884\u89C8\u754C\u9762\u3002</div>
+          <div class="dl-title">HMD Launcher v1.2.2 \u684C\u9762\u7248</div>
+          <div class="dl-desc">Windows \u7248\u8BF7\u4F7F\u7528 HMD-Launcher-v1.2.2-win-x64.exe\uFF1BmacOS \u7248\u8BF7\u9009\u62E9 Intel \u6216 Apple Silicon \u5BF9\u5E94\u538B\u7F29\u5305\u3002\u5F53\u524D\u4E3A\u6D4F\u89C8\u5668\u9884\u89C8\u754C\u9762\u3002</div>
         </div>
       </div>
       <div class="dl-actions"><button class="btn" data-dltab-jump="releases">${icon("layers")}\u6D4F\u89C8 Horizon \u5F80\u671F\u7248\u672C</button></div>
@@ -27866,7 +27866,7 @@ void main() {
   }
 
   // web/js/main.js
-  var appInfo = { platform: PLATFORM, arch: "x64", version: "1.2.1", dataDir: "", device: "" };
+  var appInfo = { platform: PLATFORM, arch: "x64", version: "1.2.2", dataDir: "", device: "" };
   var skinViewer = null;
   var launching = false;
   var launchStatus = "";
@@ -27940,7 +27940,7 @@ void main() {
   function updateTopbar() {
     $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === page()));
     const ver = $("#brandVer");
-    if (ver) ver.textContent = "v1.2.1";
+    if (ver) ver.textContent = "v1.2.2";
   }
   function setPage(p) {
     if (!["home", "accounts", "download", "settings"].includes(p)) p = "home";
@@ -28030,12 +28030,12 @@ void main() {
     if (envState.loading && !e) {
       return `<div class="env-box"><div class="ek">\u73AF\u5883\u68C0\u6D4B</div><div class="ev">\u6B63\u5728\u68C0\u6D4B\u2026</div></div>
       <div class="env-box"><div class="ek">\u5E73\u53F0</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
+      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.2</div></div>`;
     }
     if (!e) {
       return `<div class="env-box"><div class="ek">\u73AF\u5883\u68C0\u6D4B</div><div class="ev">\u5C1A\u672A\u68C0\u6D4B</div></div>
       <div class="env-box"><div class="ek">\u5E73\u53F0</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
+      <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.2</div></div>`;
     }
     if (e.error) {
       return `<div class="env-box"><div class="ek">\u73AF\u5883\u68C0\u6D4B</div><div class="ev">\u68C0\u6D4B\u5931\u8D25\uFF1A${esc(e.error)}</div></div>`;
@@ -28052,7 +28052,7 @@ void main() {
     }
     return `<div class="env-box"><div class="ek">\u8FD0\u884C\u6A21\u5F0F</div><div class="ev">\u7F51\u9875\u9884\u89C8</div></div>
     <div class="env-box"><div class="ek">\u672C\u5730\u542F\u52A8</div><div class="ev">\u4EC5\u684C\u9762\u7AEF\u53EF\u7528</div></div>
-    <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
+    <div class="env-box"><div class="ek">\u7248\u672C</div><div class="ev">HMD Launcher v1.2.2</div></div>`;
   }
   function envNoteHtml() {
     if (appInfo.platform === "macos") {
@@ -28100,7 +28100,7 @@ void main() {
     <section class="card hero">
       <div class="hero-copy">
         <div class="hero-badges">
-          <span class="chip accent">v1.2.1 \u6B63\u5F0F\u7248</span>
+          <span class="chip accent">v1.2.2 \u6B63\u5F0F\u7248</span>
           <span class="chip cyan">Windows \xB7 macOS \xB7 Android</span>
           <span class="chip">\u7B2C\u4E09\u65B9\u5F00\u6E90 \xB7 \u975E\u5B98\u65B9\u4F5C\u54C1</span>
         </div>
@@ -28112,7 +28112,7 @@ void main() {
           <button class="btn btn-ghost" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon("external")}GitHub \u4ED3\u5E93</button>
         </div>
         <div class="hero-meta">
-          <div class="hero-stat"><strong>v1.2.1</strong><span>\u5F53\u524D\u7248\u672C</span></div>
+          <div class="hero-stat"><strong>v1.2.2</strong><span>\u5F53\u524D\u7248\u672C</span></div>
           <div class="hero-stat"><strong>3 \u7AEF</strong><span>Win \xB7 macOS \xB7 Android</span></div>
           <div class="hero-stat"><strong>5 \u6761</strong><span>\u56FD\u5185\u4E0B\u8F7D\u7EBF\u8DEF</span></div>
           <div class="hero-stat"><strong>3D</strong><span>\u5B9E\u65F6\u76AE\u80A4\u9884\u89C8</span></div>
@@ -28121,7 +28121,7 @@ void main() {
       <div class="hero-art">
         <div class="hero-orbit"></div>
         <div class="hero-window">
-          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.1 \xB7 ${esc(platName)}</span></div>
+          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.2 \xB7 ${esc(platName)}</span></div>
           <div class="hw-body">
             <div class="hw-left">
               <div class="hw-logo"><img src="icon.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:10px" /></div>
@@ -28145,12 +28145,12 @@ void main() {
 
     <div class="home-cols">
       <section class="card card-pad">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.1 \u66F4\u65B0\u5185\u5BB9</h3><span class="card-hint">\u6700\u65B0\u6B63\u5F0F\u7248</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.2 \u66F4\u65B0\u5185\u5BB9</h3><span class="card-hint">\u6700\u65B0\u6B63\u5F0F\u7248</span></div>
         <div class="update-list">
-          <div class="update-item"><span class="u-ico">1</span><div><strong>\u6B63\u7248\u8D26\u53F7 ID \u7ED1\u5B9A</strong>\uFF1A\u5728\u300C\u8D26\u6237\u4E0E\u76AE\u80A4 \u2192 \u6B63\u7248\u300D\u8F93\u5165 Minecraft Java \u7248\u6E38\u620F\u540D\u6216 UUID\uFF0C\u4E00\u952E\u7ED1\u5B9A\u6B63\u7248\u8D26\u53F7\u3002</div></div>
-          <div class="update-item"><span class="u-ico">2</span><div><strong>\u83B7\u53D6\u6B63\u7248\u76AE\u80A4\u4E0E\u62AB\u98CE</strong>\uFF1A\u901A\u8FC7 Mojang \u516C\u5F00\u6863\u6848\u8BFB\u53D6\u6B63\u7248\u76AE\u80A4\u3001\u7EA4\u7EC6 / \u7ECF\u5178\u6A21\u578B\u4E0E\u62AB\u98CE\uFF0C\u4E0D\u8BFB\u53D6\u3001\u4E0D\u4FDD\u5B58 Microsoft \u4EE4\u724C\u3002</div></div>
-          <div class="update-item"><span class="u-ico">3</span><div><strong>3D \u9884\u89C8\u751F\u6548</strong>\uFF1A\u6B63\u7248\u76AE\u80A4\u4E0E\u62AB\u98CE\u76F4\u63A5\u52A0\u8F7D\u5230 3D \u76AE\u80A4\u9884\u89C8\uFF0C\u652F\u6301\u62D6\u52A8\u65CB\u8F6C\u3001\u7F29\u653E\u4E0E\u62AB\u98CE\u80CC\u9762\u6E32\u67D3\u3002</div></div>
-          <div class="update-item"><span class="u-ico">4</span><div><strong>\u8DE8\u5E73\u53F0\u540C\u6B65</strong>\uFF1AWindows\u3001macOS \u4E0E Android \u5171\u4EAB\u540C\u4E00\u5957\u754C\u9762\u4E0E\u6B63\u7248 ID \u7ED1\u5B9A\u80FD\u529B\uFF0C\u652F\u6301\u91CD\u65B0\u7ED1\u5B9A / \u5237\u65B0\u76AE\u80A4\u62AB\u98CE\u3002</div></div>
+          <div class="update-item"><span class="u-ico">1</span><div><strong>\u9AD8 DPI / \u591A\u5206\u8FA8\u7387\u81EA\u9002\u5E94</strong>\uFF1A\u6309\u7CFB\u7EDF DPI \u4E0E\u53EF\u7528\u5C4F\u5E55\u533A\u57DF\u7EDF\u4E00\u7F29\u653E\u5B57\u4F53\u3001\u63A7\u4EF6\u3001\u7A97\u53E3\u4E0E\u5F39\u7A97\uFF0C\u89E3\u51B3\u9AD8\u5206\u5C4F\u5B57\u4F53\u8FC7\u5927\u3001\u6587\u5B57\u91CD\u53E0\u548C\u6309\u94AE\u88AB\u906E\u6321\u3002</div></div>
+          <div class="update-item"><span class="u-ico">2</span><div><strong>\u767B\u5F55\u4E0E\u7ED1\u5B9A\u5F39\u7A97\u9002\u914D</strong>\uFF1A\u79BB\u7EBF\u767B\u5F55\u3001LittleSkin / Yggdrasil \u7B2C\u4E09\u65B9\u767B\u5F55\u3001\u6B63\u7248\u8D26\u53F7 ID \u7ED1\u5B9A\u5F39\u7A97\u5168\u90E8\u968F\u5206\u8FA8\u7387\u7F29\u653E\uFF0C\u4FEE\u590D\u201C\u663E\u793A\u5BC6\u7801\u201D\u5F00\u5173\u663E\u793A\u5F02\u5E38\u3002</div></div>
+          <div class="update-item"><span class="u-ico">3</span><div><strong>\u5706\u89D2\u7A97\u53E3\u4E0E\u5217\u8868\u91CD\u7ED8</strong>\uFF1A\u65E0\u8FB9\u6846\u5706\u89D2\u7A97\u53E3\u3001hmod \u5217\u8868\u4E0E\u5F80\u671F\u7248\u672C\u5217\u8868\u5728\u653E\u5927\u540E\u4FDD\u6301\u5BF9\u9F50\uFF0C\u4E0D\u518D\u51FA\u73B0\u5B57\u4F53\u538B\u4F4F\u6309\u94AE\u3002</div></div>
+          <div class="update-item"><span class="u-ico">4</span><div><strong>\u8DE8\u5E73\u53F0\u540C\u6B65</strong>\uFF1AWindows\u3001macOS \u4E0E Android \u5171\u4EAB v1.2.2 \u754C\u9762\u4E0E\u7248\u672C\u53F7\uFF0C\u540C\u65F6\u9002\u914D\u666E\u901A\u5C4F\u4E0E\u9AD8\u5206\u8FA8\u7387\u5C4F\u5E55\u3002</div></div>
         </div>
         <div class="btn-row mt-12">
           <button class="btn btn-small" data-nav="download">${icon("download")}\u524D\u5F80\u4E0B\u8F7D\u5B89\u88C5</button>
@@ -28161,7 +28161,7 @@ void main() {
         <section class="card card-pad">
           <div class="card-head"><h3 class="card-title"><span class="dot"></span>\u591A\u7AEF\u652F\u6301</h3><span class="chip cyan">\u5F53\u524D\uFF1A${esc(platName)}</span></div>
           <div class="platform-list">
-            <div class="platform-row"><div class="p-ico">${icon("monitor")}</div><div class="grow"><strong>Windows x64</strong><span>\u5355\u6587\u4EF6 exe \xB7 v1.2.1 \xB7 \u5706\u89D2\u65E0\u8FB9\u6846</span></div><span class="chip accent">\u5DF2\u5347\u7EA7</span></div>
+            <div class="platform-row"><div class="p-ico">${icon("monitor")}</div><div class="grow"><strong>Windows x64</strong><span>\u5355\u6587\u4EF6 exe \xB7 v1.2.2 \xB7 \u5706\u89D2\u65E0\u8FB9\u6846</span></div><span class="chip accent">\u5DF2\u5347\u7EA7</span></div>
             <div class="platform-row"><div class="p-ico">${icon("apple")}</div><div class="grow"><strong>macOS\uFF08Intel / Apple Silicon\uFF09</strong><span>Electron \u684C\u9762\u7248 \xB7 \u6B63\u7248 ID \u7ED1\u5B9A</span></div><span class="chip accent">\u5DF2\u5347\u7EA7</span></div>
             <div class="platform-row"><div class="p-ico">${icon("android")}</div><div class="grow"><strong>Android</strong><span>\u8D26\u6237 / 3D \u76AE\u80A4 / \u6B63\u7248 ID \u7ED1\u5B9A / \u4E0B\u8F7D\u7BA1\u7406</span></div><span class="chip cyan">\u5DF2\u540C\u6B65</span></div>
           </div>
@@ -28433,7 +28433,7 @@ void main() {
         <h1 class="page-title">\u8BBE\u7F6E</h1>
         <div class="page-sub">\u542F\u52A8\u53C2\u6570\u3001\u4E0B\u8F7D\u955C\u50CF\u4E0E\u672C\u5730\u6570\u636E \xB7 \u4FEE\u6539\u4F1A\u81EA\u52A8\u4FDD\u5B58</div>
       </div>
-      <div class="head-actions"><span class="chip cyan">v1.2.1</span></div>
+      <div class="head-actions"><span class="chip cyan">v1.2.2</span></div>
     </div>
     <div class="settings-grid">
       <section class="card">
@@ -28485,7 +28485,7 @@ void main() {
         <div class="about-box">
           <div class="about-logo"><img src="icon.png" alt="HMD Launcher" /></div>
           <div class="about-name">HMD Launcher</div>
-          <div class="about-version">v1.2.1 \xB7 Windows / macOS / Android \xB7 GPL-3.0</div>
+          <div class="about-version">v1.2.2 \xB7 Windows / macOS / Android \xB7 GPL-3.0</div>
           <div class="about-links">
             <button class="btn btn-small" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon("external")}GitHub \u4ED3\u5E93</button>
             <button class="btn btn-small" data-external="https://space.bilibili.com/585915065/">${icon("external")}B\u7AD9\u4E3B\u9875</button>
@@ -28498,7 +28498,7 @@ void main() {
       </section>
 
       <section class="card">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>\u5E73\u53F0\u8BF4\u660E</h3><span class="card-hint">v1.2.1</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>\u5E73\u53F0\u8BF4\u660E</h3><span class="card-hint">v1.2.2</span></div>
         <div class="alert info" style="margin-bottom:9px">${icon("info")}<div>${esc(envNoteHtml())}</div></div>
         <div class="detail-row"><span class="k">Windows</span><span class="v">\u5355\u6587\u4EF6 exe \xB7 \u65E0\u8FB9\u6846\u6807\u9898\u680F \xB7 LittleSkin / \u79BB\u7EBF / \u6B63\u7248\u5B98\u65B9\u542F\u52A8\u5668</span></div>
         <div class="detail-row"><span class="k">macOS</span><span class="v">Intel x64 / Apple Silicon arm64 \xB7 \u5B98\u65B9\u542F\u52A8\u5668 0.2.140</span></div>
@@ -29063,7 +29063,7 @@ void main() {
           horizonPath: state.settings.horizonPath || ""
         },
         platform: appInfo.platform,
-        appVersion: "1.2.1"
+        appVersion: "1.2.2"
       };
       launchStatus = launchAcc.kind === "official" ? "\u6B63\u5728\u8C03\u7528 Horizon \u5B98\u65B9\u542F\u52A8\u5668\u2026" : "\u6B63\u5728\u542F\u52A8 Horizon\u2026";
       updateLaunchDock();
@@ -29263,7 +29263,7 @@ void main() {
     } catch {
     }
     appInfo.platform = appInfo.platform || PLATFORM;
-    appInfo.version = "1.2.1";
+    appInfo.version = "1.2.2";
     document.body.classList.add("platform-" + appInfo.platform);
     document.body.classList.toggle("desktop-electron", !!native.isElectron);
     if (appInfo.platform === "macos") document.body.classList.add("platform-desktop");

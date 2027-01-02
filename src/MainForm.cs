@@ -10,7 +10,7 @@ namespace HMDLauncher;
 internal sealed partial class MainForm : Form
 {
     private const string BiliUrl = "https://space.bilibili.com/585915065/";
-    private const string ProjectVersion = "1.2.1";
+    private const string ProjectVersion = "1.2.2";
 
     private readonly AppSettings _settings;
     private readonly List<Account> _accounts;
@@ -86,9 +86,8 @@ internal sealed partial class MainForm : Form
 
         Text = "HMD Launcher";
         Icon = LoadAppIcon();
-        AutoScaleMode = AutoScaleMode.Dpi;
-        AutoScaleDimensions = new SizeF(96F, 96F);
-        ClientSize = new Size(1212, 780);
+        AutoScaleMode = AutoScaleMode.None;
+        ClientSize = new Size((int)UiScale.DesignWidth, (int)UiScale.DesignHeight);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;
         MaximizeBox = false;
@@ -120,6 +119,7 @@ internal sealed partial class MainForm : Form
         }
         BuildLaunchDock();
         ApplyLabelTransparency(this);
+        UiScale.Apply(this);
 
         Load += (_, _) =>
         {
@@ -179,7 +179,7 @@ internal sealed partial class MainForm : Form
         if (Width <= 0 || Height <= 0) return;
         try
         {
-            using var path = Theme.RoundRect(new RectangleF(0, 0, Width, Height), WINDOW_CORNER_RADIUS);
+            using var path = Theme.RoundRect(new RectangleF(0, 0, Width, Height), UiScale.SF(WINDOW_CORNER_RADIUS));
             var old = Region;
             Region = new Region(path);
             old?.Dispose();
@@ -212,29 +212,29 @@ internal sealed partial class MainForm : Form
             {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g.DrawImage(_brandBitmap, new RectangleF(15, 13, 38, 38));
+                g.DrawImage(_brandBitmap, UiScale.SR(new Rectangle(15, 13, 38, 38)));
             }
             else
             {
-                var tile = new RectangleF(16, 14, 36, 36);
-                using var path = Theme.RoundRect(tile, 11f);
+                var tile = UiScale.SR(new Rectangle(16, 14, 36, 36));
+                using var path = Theme.RoundRect(tile, UiScale.SF(11f));
                 using var b = new LinearGradientBrush(tile, Theme.Accent, Theme.Accent2, LinearGradientMode.ForwardDiagonal);
                 g.FillPath(b, path);
-                using var f = new Font(Theme.UiFamily, 13f, FontStyle.Bold);
+                using var f = Theme.F(13f, FontStyle.Bold);
                 using var tb = new SolidBrush(Color.White);
                 using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
                 g.DrawString("H", f, tb, tile, sf);
             }
 
-            using (var f1 = new Font(Theme.UiFamily, 13.5f, FontStyle.Bold))
+            using (var f1 = Theme.F(13.5f, FontStyle.Bold))
             using (var b1 = new SolidBrush(Theme.Text))
-                g.DrawString("HMD", f1, b1, 60, 8);
-            using (var f2 = new Font(Theme.UiFamily, 8.5f, FontStyle.Regular))
+                g.DrawString("HMD", f1, b1, UiScale.S(60), UiScale.S(8));
+            using (var f2 = Theme.F(8.5f, FontStyle.Regular))
             using (var b2 = new SolidBrush(Color.FromArgb(126, 142, 166)))
-                g.DrawString("Launcher", f2, b2, 122, 13);
-            using (var f3 = new Font(Theme.UiFamily, 7.5f, FontStyle.Regular))
+                g.DrawString("Launcher", f2, b2, UiScale.S(122), UiScale.S(13));
+            using (var f3 = Theme.F(7.5f, FontStyle.Regular))
             using (var b3 = new SolidBrush(Color.FromArgb(82, 96, 120)))
-                g.DrawString("v" + ProjectVersion, f3, b3, 61, 34);
+                g.DrawString("v" + ProjectVersion, f3, b3, UiScale.S(61), UiScale.S(34));
 
             using var line = new Pen(Theme.Border, 1f);
             g.DrawLine(line, 0, top.Height - 1, top.Width, top.Height - 1);
@@ -304,7 +304,7 @@ internal sealed partial class MainForm : Form
         var btn = new Label
         {
             Text = glyph,
-            Font = new Font(Theme.UiFamily, isClose ? 10.5f : 12f, FontStyle.Regular),
+            Font = Theme.F(isClose ? 10.5f : 12f, FontStyle.Regular),
             ForeColor = Color.FromArgb(154, 166, 186),
             BackColor = Color.Transparent,
             TextAlign = ContentAlignment.MiddleCenter,
@@ -341,7 +341,7 @@ internal sealed partial class MainForm : Form
         _picSideAvatar.SizeMode = PictureBoxSizeMode.Zoom;
         _picSideAvatar.BackColor = Color.Transparent;
         card.Controls.Add(_picSideAvatar);
-        _lblSideName.Font = new Font(Theme.UiFamily, 11.5f, FontStyle.Bold);
+        _lblSideName.Font = Theme.F(11.5f, FontStyle.Bold);
         _lblSideName.ForeColor = Theme.Text;
         _lblSideName.AutoEllipsis = true;
         _lblSideName.SetBounds(72, 36, 228, 24);
@@ -392,7 +392,7 @@ internal sealed partial class MainForm : Form
         _skinPreview.Bounds = new Rectangle(12, 34, 292, 320);
         card.Controls.Add(_skinPreview);
 
-        _lblPreviewName.Font = new Font(Theme.UiFamily, 10.5f, FontStyle.Bold);
+        _lblPreviewName.Font = Theme.F(10.5f, FontStyle.Bold);
         _lblPreviewName.ForeColor = Theme.Text;
         _lblPreviewName.TextAlign = ContentAlignment.MiddleLeft;
         _lblPreviewName.AutoEllipsis = true;
@@ -435,7 +435,7 @@ internal sealed partial class MainForm : Form
 
         _btnLaunch = new FlatButton("启动游戏", Theme.Accent, Color.FromArgb(143, 112, 255), Color.FromArgb(102, 74, 225), Color.White)
         {
-            Font = new Font(Theme.UiFamily, 12f, FontStyle.Bold),
+            Font = Theme.F(12f, FontStyle.Bold),
             Primary = true,
         };
         _btnLaunch.Bounds = new Rectangle(624, 12, 210, 44);
@@ -500,7 +500,7 @@ internal sealed partial class MainForm : Form
         _picHomeAvatar.SizeMode = PictureBoxSizeMode.Zoom;
         _picHomeAvatar.BackColor = Color.Transparent;
         cardAcc.Controls.Add(_picHomeAvatar);
-        _lblHomeName.Font = new Font(Theme.UiFamily, 12f, FontStyle.Bold);
+        _lblHomeName.Font = Theme.F(12f, FontStyle.Bold);
         _lblHomeName.ForeColor = Theme.Text;
         _lblHomeName.AutoEllipsis = true;
         _lblHomeName.SetBounds(86, 40, 306, 24);
@@ -713,7 +713,7 @@ internal sealed partial class MainForm : Form
         _picAccAvatar.SizeMode = PictureBoxSizeMode.Zoom;
         _picAccAvatar.BackColor = Color.Transparent;
         cardDetail.Controls.Add(_picAccAvatar);
-        _lblAccName.Font = new Font(Theme.UiFamily, 15f, FontStyle.Bold);
+        _lblAccName.Font = Theme.F(15f, FontStyle.Bold);
         _lblAccName.ForeColor = Theme.Text;
         _lblAccName.AutoEllipsis = true;
         _lblAccName.SetBounds(132, 22, 372, 30);
@@ -897,20 +897,21 @@ internal sealed partial class MainForm : Form
         bool selected = (e.State & DrawItemState.Selected) != 0;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        var rect = new RectangleF(e.Bounds.X + 2, e.Bounds.Y + 2, e.Bounds.Width - 4, e.Bounds.Height - 4);
-        using (var path = Theme.RoundRect(rect, 10f))
+        float k = UiScale.Scale;
+        var rect = new RectangleF(e.Bounds.X + 2 * k, e.Bounds.Y + 2 * k, e.Bounds.Width - 4 * k, e.Bounds.Height - 4 * k);
+        using (var path = Theme.RoundRect(rect, UiScale.SF(10f)))
         using (var fill = new SolidBrush(selected ? Color.FromArgb(52, 124, 92, 255) : Theme.Panel2))
             g.FillPath(fill, path);
         if (selected)
         {
             using var pen = new Pen(Color.FromArgb(140, Theme.Accent), 1f);
-            using var path = Theme.RoundRect(rect, 10f);
+            using var path = Theme.RoundRect(rect, UiScale.SF(10f));
             g.DrawPath(pen, path);
         }
         bool current = acc.Id == CurrentAccount?.Id;
-        using (var nameFont = new Font(Theme.UiFamily, 10f, FontStyle.Bold))
+        using (var nameFont = Theme.F(10f, FontStyle.Bold))
         using (var nb = new SolidBrush(Theme.Text))
-            g.DrawString(acc.Name, nameFont, nb, rect.X + 12, rect.Y + 8);
+            g.DrawString(acc.Name, nameFont, nb, rect.X + UiScale.SF(12f), rect.Y + UiScale.SF(8f));
         Color kindColor = acc.Kind switch
         {
             AccountKind.Offline => Theme.Accent2,
@@ -918,11 +919,11 @@ internal sealed partial class MainForm : Form
             _ => Color.FromArgb(255, 193, 94),
         };
         using (var sb = new SolidBrush(kindColor))
-            g.DrawString(acc.KindLabel + (current ? " · 当前" : ""), Theme.FontSmall, sb, rect.X + 12, rect.Y + 29);
+            g.DrawString(acc.KindLabel + (current ? " · 当前" : ""), Theme.FontSmall, sb, rect.X + UiScale.SF(12f), rect.Y + UiScale.SF(29f));
         if (current)
         {
             using var db = new SolidBrush(Theme.Success);
-            g.FillEllipse(db, rect.Right - 22, rect.Y + 12, 8, 8);
+            g.FillEllipse(db, rect.Right - UiScale.SF(22f), rect.Y + UiScale.SF(12f), UiScale.SF(8f), UiScale.SF(8f));
         }
     }
 
@@ -1188,7 +1189,7 @@ internal sealed partial class MainForm : Form
         };
         cardMem.Controls.Add(_trackMem);
 
-        _lblMemValue.Font = new Font(Theme.UiFamily, 12f, FontStyle.Bold);
+        _lblMemValue.Font = Theme.F(12f, FontStyle.Bold);
         _lblMemValue.ForeColor = Theme.Accent2;
         _lblMemValue.SetBounds(552, 78, 250, 30);
         cardMem.Controls.Add(_lblMemValue);
@@ -1573,7 +1574,7 @@ internal sealed partial class MainForm : Form
         page.Controls.Add(new Label
         {
             Text = title,
-            Font = new Font(Theme.UiFamily, 16f, FontStyle.Bold),
+            Font = Theme.F(16f, FontStyle.Bold),
             ForeColor = Theme.Text,
             BackColor = Color.Transparent,
             AutoSize = true,
@@ -1722,7 +1723,7 @@ internal sealed class TopNavButton : Control
         float bgT = Parent is null ? 0f : (Left + Width / 2f) / Math.Max(1f, Parent.Width);
         g.Clear(Theme.Blend(Color.FromArgb(10, 14, 22), Color.FromArgb(15, 20, 33), bgT));
         var rect = new RectangleF(0.5f, 1.5f, Width - 1.5f, Height - 3f);
-        using (var path = Theme.RoundRect(rect, 11f))
+        using (var path = Theme.RoundRect(rect, UiScale.SF(11f)))
         {
             if (Selected)
             {
@@ -1739,7 +1740,7 @@ internal sealed class TopNavButton : Control
             }
         }
 
-        using var f = new Font(Theme.UiFamily, 10f, FontStyle.Bold);
+        using var f = Theme.F(10f, FontStyle.Bold);
         using var b = new SolidBrush(Selected ? Color.White : (_hover ? Theme.Text : Color.FromArgb(178, 192, 212)));
         using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString(_title, f, b, new RectangleF(0, 0, Width, Height - 3), sf);
@@ -1758,6 +1759,7 @@ internal static class AvatarRenderer
     /// <summary>Renders the 8×8 face (with hat layer) of a 64×64 / 64×32 skin, or a default gradient avatar.</summary>
     public static Bitmap RenderHead(string? skinPath, int size)
     {
+        size = Math.Max(8, UiScale.S(size));
         var bmp = new Bitmap(size, size);
         using var g = Graphics.FromImage(bmp);
         g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -1790,7 +1792,7 @@ internal static class AvatarRenderer
         }
         catch { }
         using (var b = new SolidBrush(Color.FromArgb(230, 240, 250, 255)))
-        using (var f = new Font(Theme.UiFamily, size * 0.34f, FontStyle.Bold))
+        using (var f = new Font(Theme.UiFamily, size * 0.34f, FontStyle.Bold, GraphicsUnit.Pixel))
         using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             g.DrawString("?", f, b, new RectangleF(0, 0, size, size), sf);
         return bmp;

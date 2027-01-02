@@ -84,7 +84,7 @@ class LittleSkinBridge {
     try {
       const resp = await fetch(url, {
         method: options.method || 'GET',
-        headers: Object.assign({ 'User-Agent': 'HMDLauncher/1.2.1' }, options.headers || {}),
+        headers: Object.assign({ 'User-Agent': 'HMDLauncher/1.2.2' }, options.headers || {}),
         body: options.body,
         signal: ctrl.signal,
         redirect: 'follow',

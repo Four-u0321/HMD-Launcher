@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Pure Node backend for the macOS Electron edition of HMD Launcher v1.2.1.
+ * Pure Node backend for the macOS Electron edition of HMD Launcher v1.2.2.
  * Kept free of Electron imports so it can be unit-tested on any OS.
  */
 const fs = require('fs');
@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const { LittleSkinBridge, normalizeServer } = require('./little-skin-bridge');
 
-const USER_AGENT = 'HMDLauncher/1.2.1 (macOS)';
-const APP_VERSION = '1.2.1';
+const USER_AGENT = 'HMDLauncher/1.2.2 (macOS)';
+const APP_VERSION = '1.2.2';
 
 function expandHome(p) {
   if (!p) return '';

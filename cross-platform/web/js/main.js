@@ -22,7 +22,7 @@ import {
   renderDownloadPage, bindDownloadPage, initDownloadUI,
 } from './download-page.js';
 
-let appInfo = { platform: PLATFORM, arch: 'x64', version: '1.2.1', dataDir: '', device: '' };
+let appInfo = { platform: PLATFORM, arch: 'x64', version: '1.2.2', dataDir: '', device: '' };
 let skinViewer = null;
 let launching = false;
 let launchStatus = '';
@@ -88,7 +88,7 @@ function errorModal(title, msg, detail = '') {
 function updateTopbar() {
   $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === page()));
   const ver = $('#brandVer');
-  if (ver) ver.textContent = 'v1.2.1';
+  if (ver) ver.textContent = 'v1.2.2';
 }
 
 function setPage(p) {
@@ -163,12 +163,12 @@ function envBoxesHtml() {
   if (envState.loading && !e) {
     return `<div class="env-box"><div class="ek">环境检测</div><div class="ev">正在检测…</div></div>
       <div class="env-box"><div class="ek">平台</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
+      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.2</div></div>`;
   }
   if (!e) {
     return `<div class="env-box"><div class="ek">环境检测</div><div class="ev">尚未检测</div></div>
       <div class="env-box"><div class="ek">平台</div><div class="ev">${esc(appInfo.platform)}</div></div>
-      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
+      <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.2</div></div>`;
   }
   if (e.error) {
     return `<div class="env-box"><div class="ek">环境检测</div><div class="ev">检测失败：${esc(e.error)}</div></div>`;
@@ -185,7 +185,7 @@ function envBoxesHtml() {
   }
   return `<div class="env-box"><div class="ek">运行模式</div><div class="ev">网页预览</div></div>
     <div class="env-box"><div class="ek">本地启动</div><div class="ev">仅桌面端可用</div></div>
-    <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.1</div></div>`;
+    <div class="env-box"><div class="ek">版本</div><div class="ev">HMD Launcher v1.2.2</div></div>`;
 }
 
 function envNoteHtml() {
@@ -240,7 +240,7 @@ function renderHome() {
     <section class="card hero">
       <div class="hero-copy">
         <div class="hero-badges">
-          <span class="chip accent">v1.2.1 正式版</span>
+          <span class="chip accent">v1.2.2 正式版</span>
           <span class="chip cyan">Windows · macOS · Android</span>
           <span class="chip">第三方开源 · 非官方作品</span>
         </div>
@@ -252,7 +252,7 @@ function renderHome() {
           <button class="btn btn-ghost" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon('external')}GitHub 仓库</button>
         </div>
         <div class="hero-meta">
-          <div class="hero-stat"><strong>v1.2.1</strong><span>当前版本</span></div>
+          <div class="hero-stat"><strong>v1.2.2</strong><span>当前版本</span></div>
           <div class="hero-stat"><strong>3 端</strong><span>Win · macOS · Android</span></div>
           <div class="hero-stat"><strong>5 条</strong><span>国内下载线路</span></div>
           <div class="hero-stat"><strong>3D</strong><span>实时皮肤预览</span></div>
@@ -261,7 +261,7 @@ function renderHome() {
       <div class="hero-art">
         <div class="hero-orbit"></div>
         <div class="hero-window">
-          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.1 · ${esc(platName)}</span></div>
+          <div class="hw-bar"><i></i><i></i><i></i><span>HMD Launcher v1.2.2 · ${esc(platName)}</span></div>
           <div class="hw-body">
             <div class="hw-left">
               <div class="hw-logo"><img src="icon.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:10px" /></div>
@@ -285,12 +285,12 @@ function renderHome() {
 
     <div class="home-cols">
       <section class="card card-pad">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.1 更新内容</h3><span class="card-hint">最新正式版</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>v1.2.2 更新内容</h3><span class="card-hint">最新正式版</span></div>
         <div class="update-list">
-          <div class="update-item"><span class="u-ico">1</span><div><strong>正版账号 ID 绑定</strong>：在「账户与皮肤 → 正版」输入 Minecraft Java 版游戏名或 UUID，一键绑定正版账号。</div></div>
-          <div class="update-item"><span class="u-ico">2</span><div><strong>获取正版皮肤与披风</strong>：通过 Mojang 公开档案读取正版皮肤、纤细 / 经典模型与披风，不读取、不保存 Microsoft 令牌。</div></div>
-          <div class="update-item"><span class="u-ico">3</span><div><strong>3D 预览生效</strong>：正版皮肤与披风直接加载到 3D 皮肤预览，支持拖动旋转、缩放与披风背面渲染。</div></div>
-          <div class="update-item"><span class="u-ico">4</span><div><strong>跨平台同步</strong>：Windows、macOS 与 Android 共享同一套界面与正版 ID 绑定能力，支持重新绑定 / 刷新皮肤披风。</div></div>
+          <div class="update-item"><span class="u-ico">1</span><div><strong>高 DPI / 多分辨率自适应</strong>：按系统 DPI 与可用屏幕区域统一缩放字体、控件、窗口与弹窗，解决高分屏字体过大、文字重叠和按钮被遮挡。</div></div>
+          <div class="update-item"><span class="u-ico">2</span><div><strong>登录与绑定弹窗适配</strong>：离线登录、LittleSkin / Yggdrasil 第三方登录、正版账号 ID 绑定弹窗全部随分辨率缩放，修复“显示密码”开关显示异常。</div></div>
+          <div class="update-item"><span class="u-ico">3</span><div><strong>圆角窗口与列表重绘</strong>：无边框圆角窗口、hmod 列表与往期版本列表在放大后保持对齐，不再出现字体压住按钮。</div></div>
+          <div class="update-item"><span class="u-ico">4</span><div><strong>跨平台同步</strong>：Windows、macOS 与 Android 共享 v1.2.2 界面与版本号，同时适配普通屏与高分辨率屏幕。</div></div>
         </div>
         <div class="btn-row mt-12">
           <button class="btn btn-small" data-nav="download">${icon('download')}前往下载安装</button>
@@ -301,7 +301,7 @@ function renderHome() {
         <section class="card card-pad">
           <div class="card-head"><h3 class="card-title"><span class="dot"></span>多端支持</h3><span class="chip cyan">当前：${esc(platName)}</span></div>
           <div class="platform-list">
-            <div class="platform-row"><div class="p-ico">${icon('monitor')}</div><div class="grow"><strong>Windows x64</strong><span>单文件 exe · v1.2.1 · 圆角无边框</span></div><span class="chip accent">已升级</span></div>
+            <div class="platform-row"><div class="p-ico">${icon('monitor')}</div><div class="grow"><strong>Windows x64</strong><span>单文件 exe · v1.2.2 · 圆角无边框</span></div><span class="chip accent">已升级</span></div>
             <div class="platform-row"><div class="p-ico">${icon('apple')}</div><div class="grow"><strong>macOS（Intel / Apple Silicon）</strong><span>Electron 桌面版 · 正版 ID 绑定</span></div><span class="chip accent">已升级</span></div>
             <div class="platform-row"><div class="p-ico">${icon('android')}</div><div class="grow"><strong>Android</strong><span>账户 / 3D 皮肤 / 正版 ID 绑定 / 下载管理</span></div><span class="chip cyan">已同步</span></div>
           </div>
@@ -594,7 +594,7 @@ function renderSettings() {
         <h1 class="page-title">设置</h1>
         <div class="page-sub">启动参数、下载镜像与本地数据 · 修改会自动保存</div>
       </div>
-      <div class="head-actions"><span class="chip cyan">v1.2.1</span></div>
+      <div class="head-actions"><span class="chip cyan">v1.2.2</span></div>
     </div>
     <div class="settings-grid">
       <section class="card">
@@ -646,7 +646,7 @@ function renderSettings() {
         <div class="about-box">
           <div class="about-logo"><img src="icon.png" alt="HMD Launcher" /></div>
           <div class="about-name">HMD Launcher</div>
-          <div class="about-version">v1.2.1 · Windows / macOS / Android · GPL-3.0</div>
+          <div class="about-version">v1.2.2 · Windows / macOS / Android · GPL-3.0</div>
           <div class="about-links">
             <button class="btn btn-small" data-external="https://github.com/Four-u0321/HMD-Launcher">${icon('external')}GitHub 仓库</button>
             <button class="btn btn-small" data-external="https://space.bilibili.com/585915065/">${icon('external')}B站主页</button>
@@ -659,7 +659,7 @@ function renderSettings() {
       </section>
 
       <section class="card">
-        <div class="card-head"><h3 class="card-title"><span class="dot"></span>平台说明</h3><span class="card-hint">v1.2.1</span></div>
+        <div class="card-head"><h3 class="card-title"><span class="dot"></span>平台说明</h3><span class="card-hint">v1.2.2</span></div>
         <div class="alert info" style="margin-bottom:9px">${icon('info')}<div>${esc(envNoteHtml())}</div></div>
         <div class="detail-row"><span class="k">Windows</span><span class="v">单文件 exe · 无边框标题栏 · LittleSkin / 离线 / 正版官方启动器</span></div>
         <div class="detail-row"><span class="k">macOS</span><span class="v">Intel x64 / Apple Silicon arm64 · 官方启动器 0.2.140</span></div>
@@ -1223,7 +1223,7 @@ async function doLaunch() {
         horizonPath: state.settings.horizonPath || '',
       },
       platform: appInfo.platform,
-      appVersion: '1.2.1',
+      appVersion: '1.2.2',
     };
     launchStatus = launchAcc.kind === 'official' ? '正在调用 Horizon 官方启动器…' : '正在启动 Horizon…';
     updateLaunchDock();
@@ -1417,7 +1417,7 @@ async function boot() {
   try { await initPresetSkins(); } catch (e) { console.error('initPresetSkins', e); }
   try { appInfo = await native.info(); } catch { /* fallback */ }
   appInfo.platform = appInfo.platform || PLATFORM;
-  appInfo.version = '1.2.1';
+  appInfo.version = '1.2.2';
 
   document.body.classList.add('platform-' + appInfo.platform);
   document.body.classList.toggle('desktop-electron', !!native.isElectron);

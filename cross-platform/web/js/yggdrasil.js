@@ -3,7 +3,7 @@ import { b64ToUtf8, bytesToB64 } from './util.js';
 import { makeAvatarDataUrl, validateSkinDataUrl, validateCapeDataUrl } from './skins.js';
 
 export const DEFAULT_YGG_SERVER = 'https://littleskin.cn/api/yggdrasil';
-const UA = 'HMDLauncher/1.2.1 (HMD Launcher)';
+const UA = 'HMDLauncher/1.2.2 (HMD Launcher)';
 
 export function normalizeServer(raw) {
   let s = String(raw || '').trim().replace(/\/+$/, '');

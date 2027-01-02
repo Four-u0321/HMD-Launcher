@@ -188,7 +188,7 @@ internal sealed class FlatProgressBar : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(BackColor);
 
-        float h = 9f;
+        float h = Math.Min(UiScale.SF(9f), Math.Max(2f, Height - 2f));
         var track = new RectangleF(0, (Height - h) / 2f, Width - 0.5f, h);
         using (var path = Theme.RoundRect(track, h / 2f))
         using (var b = new SolidBrush(Theme.Panel2))
@@ -204,7 +204,7 @@ internal sealed class FlatProgressBar : Control
             if (_value >= 99.95)
             {
                 using var glow = new SolidBrush(Color.FromArgb(60, 255, 255, 255));
-                g.FillEllipse(glow, fill.Right - 16, track.Y - 1, 12, 12);
+                g.FillEllipse(glow, fill.Right - UiScale.SF(16f), track.Y - 1, UiScale.SF(12f), UiScale.SF(12f));
             }
         }
     }
@@ -312,7 +312,7 @@ internal sealed class FlatButton : Button
         else
             fill = _base;
 
-        using (var path = Theme.RoundRect(rect, 10f))
+        using (var path = Theme.RoundRect(rect, UiScale.SF(10f)))
         {
             if (Primary && Enabled)
             {
@@ -321,7 +321,7 @@ internal sealed class FlatButton : Button
                 using var brush = new LinearGradientBrush(rect, from, to, LinearGradientMode.Horizontal);
                 g.FillPath(brush, path);
                 using var hl = new Pen(Color.FromArgb(50, 255, 255, 255), 1f);
-                g.DrawLine(hl, 12f, 2f, Width - 12f, 2f);
+                g.DrawLine(hl, UiScale.SF(12f), 2f, Width - UiScale.SF(12f), 2f);
             }
             else
             {
@@ -342,8 +342,8 @@ internal sealed class FlatButton : Button
 
         if (Focused && Enabled)
         {
-            var focus = new RectangleF(3f, 3f, Width - 7f, Height - 7f);
-            using var path = Theme.RoundRect(focus, 8f);
+            var focus = new RectangleF(UiScale.SF(3f), UiScale.SF(3f), Width - UiScale.SF(7f), Height - UiScale.SF(7f));
+            using var path = Theme.RoundRect(focus, UiScale.SF(8f));
             using var pen = new Pen(Color.FromArgb(120, 255, 255, 255), 1f) { DashStyle = DashStyle.Dot };
             g.DrawPath(pen, path);
         }
@@ -471,7 +471,7 @@ internal sealed class FlatToggle : Control
         {
             var focus = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             using var pen = new Pen(Color.FromArgb(100, 255, 255, 255), 1f) { DashStyle = DashStyle.Dot };
-            using var path = Theme.RoundRect(focus, 8f);
+            using var path = Theme.RoundRect(focus, UiScale.SF(8f));
             g.DrawPath(pen, path);
         }
     }
@@ -555,10 +555,10 @@ internal sealed class FlatSelect : Control
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using (var path = Theme.RoundRect(rect, 9f))
+        using (var path = Theme.RoundRect(rect, UiScale.SF(9f)))
         using (var fill = new SolidBrush(Enabled ? Theme.Input : Color.FromArgb(20, 26, 38)))
             g.FillPath(fill, path);
-        using (var path = Theme.RoundRect(rect, 9f))
+        using (var path = Theme.RoundRect(rect, UiScale.SF(9f)))
         using (var pen = new Pen(!Enabled ? Color.FromArgb(30, 36, 49) : (_hover ? Theme.Accent : Color.FromArgb(48, 60, 82)), 1f))
             g.DrawPath(pen, path);
 
@@ -569,18 +569,18 @@ internal sealed class FlatSelect : Control
             EndCap = LineCap.Round,
             LineJoin = LineJoin.Round,
         };
-        float cx = Width - 18f, cy = Height / 2f - 1f;
-        g.DrawLines(cp, new[] { new PointF(cx - 4.5f, cy - 2f), new PointF(cx, cy + 2.6f), new PointF(cx + 4.5f, cy - 2f) });
+        float cx = Width - UiScale.SF(18f), cy = Height / 2f - UiScale.SF(1f);
+        g.DrawLines(cp, new[] { new PointF(cx - UiScale.SF(4.5f), cy - UiScale.SF(2f)), new PointF(cx, cy + UiScale.SF(2.6f)), new PointF(cx + UiScale.SF(4.5f), cy - UiScale.SF(2f)) });
 
         if (Focused && Enabled)
         {
             using var fp = new Pen(Color.FromArgb(110, Theme.Accent2), 1f) { DashStyle = DashStyle.Dot };
-            using var path = Theme.RoundRect(rect, 9f);
+            using var path = Theme.RoundRect(rect, UiScale.SF(9f));
             g.DrawPath(fp, path);
         }
 
         string text = _selectedIndex >= 0 && _selectedIndex < _items.Count ? _items[_selectedIndex] : "";
-        var textRect = new Rectangle(12, 0, Math.Max(0, Width - 36), Height);
+        var textRect = new Rectangle(UiScale.S(12), 0, Math.Max(0, Width - UiScale.S(36)), Height);
         TextRenderer.DrawText(g, text, Font, textRect, Enabled ? Color.FromArgb(233, 238, 247) : Color.FromArgb(110, 122, 142),
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix |
             TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
@@ -632,8 +632,8 @@ internal sealed class FlatSelect : Control
 /// <summary>Dark custom popup list used by FlatSelect.</summary>
 internal sealed class SelectPopup : Form
 {
-    private const int ItemHeight = 32;
-    private const int Pad = 4;
+    private static readonly int ItemHeight = UiScale.S(32);
+    private static readonly int Pad = UiScale.S(4);
     private const int MaxVisible = 10;
     private readonly IReadOnlyList<string> _items;
     private readonly int _selected;
@@ -647,6 +647,7 @@ internal sealed class SelectPopup : Form
         _items = items;
         _selected = selected;
         _onPick = onPick;
+        AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -654,7 +655,7 @@ internal sealed class SelectPopup : Form
         DoubleBuffered = true;
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        Width = Math.Max(140, width);
+        Width = Math.Max(UiScale.S(140), width);
         _visibleCount = Math.Min(Math.Max(1, items.Count), MaxVisible);
         Height = _visibleCount * ItemHeight + Pad * 2;
         KeyPreview = true;
@@ -692,27 +693,28 @@ internal sealed class SelectPopup : Form
             var r = new Rectangle(Pad, Pad + row * ItemHeight, Width - Pad * 2, ItemHeight);
             if (i == _hover)
             {
-                using var path = Theme.RoundRect(new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), 7f);
+                using var path = Theme.RoundRect(new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), UiScale.SF(7f));
                 using var bg = new SolidBrush(i == _selected ? Color.FromArgb(86, 124, 92, 255) : Color.FromArgb(46, 124, 92, 255));
                 g.FillPath(bg, path);
             }
             var font = i == _selected ? Theme.FontUiBold : Theme.FontUi;
             var color = i == _selected ? Color.FromArgb(176, 236, 250) : Color.FromArgb(233, 238, 247);
-            TextRenderer.DrawText(g, _items[i], font, new Rectangle(r.X + 10, r.Y, r.Width - 20, r.Height), color,
+            int hpad = UiScale.S(10);
+            TextRenderer.DrawText(g, _items[i], font, new Rectangle(r.X + hpad, r.Y, r.Width - hpad * 2, r.Height), color,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
         }
 
         if (_items.Count > _visibleCount)
         {
             // 细滚动条，提示还有更多版本
-            float trackX = Width - 5.5f;
-            float trackY = Pad + 2f, trackH = Height - Pad * 2 - 4f;
+            float trackX = Width - UiScale.SF(5.5f);
+            float trackY = Pad + UiScale.SF(2f), trackH = Height - Pad * 2 - UiScale.SF(4f);
             using (var tb = new SolidBrush(Color.FromArgb(32, 40, 56)))
-                g.FillRectangle(tb, trackX, trackY, 2.5f, trackH);
-            float thumbH = Math.Max(18f, trackH * _visibleCount / _items.Count);
+                g.FillRectangle(tb, trackX, trackY, UiScale.SF(2.5f), trackH);
+            float thumbH = Math.Max(UiScale.SF(18f), trackH * _visibleCount / _items.Count);
             float thumbY = trackY + (trackH - thumbH) * (_scroll / (float)Math.Max(1, _items.Count - _visibleCount));
             using var th = new SolidBrush(Color.FromArgb(120, 140, 170));
-            using var path = Theme.RoundRect(new RectangleF(trackX, thumbY, 2.5f, thumbH), 1.25f);
+            using var path = Theme.RoundRect(new RectangleF(trackX, thumbY, UiScale.SF(2.5f), thumbH), UiScale.SF(1.25f));
             g.FillPath(th, path);
         }
     }
@@ -844,7 +846,7 @@ internal sealed class SubTabButton : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Parent?.BackColor ?? Theme.Bg);
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using (var path = Theme.RoundRect(rect, 10f))
+        using (var path = Theme.RoundRect(rect, UiScale.SF(10f)))
         {
             if (Selected)
             {
@@ -869,7 +871,7 @@ internal sealed class SubTabButton : Control
                 g.DrawPath(pen, path);
             }
         }
-        using var f = new Font(Theme.UiFamily, 9f, Selected ? FontStyle.Bold : FontStyle.Regular);
+        using var f = Theme.F(9f, Selected ? FontStyle.Bold : FontStyle.Regular);
         using var b = new SolidBrush(Selected ? Color.White : (_hover ? Theme.Text : Color.FromArgb(178, 192, 212)));
         using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         g.DrawString(_title, f, b, new RectangleF(4, -1, Width - 8, Height), sf);

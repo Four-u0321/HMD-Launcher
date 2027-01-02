@@ -171,11 +171,11 @@ function horizonTabHtml(ctx) {
       <div class="dl-card-head">
         <div class="dl-ico">${icon('android')}</div>
         <div class="grow">
-          <div class="dl-title">Android 版 HMD Launcher v1.2.1</div>
+          <div class="dl-title">Android 版 HMD Launcher v1.2.2</div>
           <div class="dl-desc">你正在使用 Android 版。它可以管理离线账户与 LittleSkin / Yggdrasil 账户、预览 3D 皮肤、搜索并下载 hmod、浏览与下载 Horizon 往期版本。</div>
         </div>
       </div>
-      <div class="dl-meta"><span class="chip accent">当前设备</span><span class="chip">Android</span><span class="chip cyan">v1.2.1</span></div>
+      <div class="dl-meta"><span class="chip accent">当前设备</span><span class="chip">Android</span><span class="chip cyan">v1.2.2</span></div>
       <div class="dl-actions">
         <button class="btn" data-dltab-jump="hmod">${icon('search')}去搜索 hmod</button>
         <button class="btn" data-dltab-jump="releases">${icon('layers')}浏览往期版本</button>
@@ -186,8 +186,8 @@ function horizonTabHtml(ctx) {
       <div class="dl-card-head">
         <div class="dl-ico">${icon('monitor')}</div>
         <div class="grow">
-          <div class="dl-title">HMD Launcher v1.2.1 桌面版</div>
-          <div class="dl-desc">Windows 版请使用 HMD-Launcher-v1.2.1-win-x64.exe；macOS 版请选择 Intel 或 Apple Silicon 对应压缩包。当前为浏览器预览界面。</div>
+          <div class="dl-title">HMD Launcher v1.2.2 桌面版</div>
+          <div class="dl-desc">Windows 版请使用 HMD-Launcher-v1.2.2-win-x64.exe；macOS 版请选择 Intel 或 Apple Silicon 对应压缩包。当前为浏览器预览界面。</div>
         </div>
       </div>
       <div class="dl-actions"><button class="btn" data-dltab-jump="releases">${icon('layers')}浏览 Horizon 往期版本</button></div>

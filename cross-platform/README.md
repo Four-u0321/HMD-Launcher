@@ -1,8 +1,8 @@
-# HMD Launcher v1.2.1 — 跨平台版（macOS / Android）
+# HMD Launcher v1.2.2 — 跨平台版（macOS / Android）
 
-HMD Launcher 是面向 [Horizon](https://github.com/horizon-rust/horizon) 的第三方开源启动器。本目录是 v1.2.1 的 **macOS（Electron）** 与 **Android（WebView 管理伴侣）** 源码，以及 macOS / Android / Web 共享的前端界面与构建脚本。Android 版本轮按要求暂不编译 APK，但共享 UI 与 android/assets/web 已同步新图标与文案。
+HMD Launcher 是面向 [Horizon](https://github.com/horizon-rust/horizon) 的第三方开源启动器。本目录是 v1.2.2 的 **macOS（Electron）** 与 **Android（WebView 管理伴侣）** 源码，以及 macOS / Android / Web 共享的前端界面与构建脚本。Android 版本轮按要求暂不编译 APK，但共享 UI 与 android/assets/web 已同步新图标与文案。
 
-- 版本：**1.2.1**（2026-12-31，正版账号 ID 绑定 + 正版皮肤 / 披风 3D 预览）
+- 版本：**1.2.2**（2026-12-31，正版账号 ID 绑定 + 正版皮肤 / 披风 3D 预览）
 - 作者：否儿哟 · B站主页 <https://space.bilibili.com/585915065/> · 粉丝群 1070539712
 - 许可证：MIT（详见 `LICENSE`，第三方声明见 `NOTICE`）
 - 性质：非官方粉丝作品，与 Horizon 官方、Mojang Studios、Microsoft 无关联。
@@ -82,4 +82,4 @@ Android `MainActivity.AndroidBridge`（`window.AndroidHMD`）：`deviceInfo()`�
 
 - 共享 Web UI 已通过 Playwright 自动化检查（首页、账户与皮肤页、正版 ID 绑定表单、3D 预览与披风渲染），无 JS 报错；
 - macOS 包为 ad-hoc 签名、未公证，首次打开需右键打开或执行 `xattr -dr com.apple.quarantine "/Applications/HMD Launcher.app"`；
-- 当前版本 v1.2.1 已发布到 GitHub Releases，Windows / macOS 安装包与官网下载入口同步更新。
+- 当前版本 v1.2.2 已发布到 GitHub Releases，Windows / macOS 安装包与官网下载入口同步更新。

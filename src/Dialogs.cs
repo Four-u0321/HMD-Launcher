@@ -15,6 +15,7 @@ internal sealed class OfflineLoginDialog : Form
     public OfflineLoginDialog()
     {
         Text = "离线登录 · HMD Launcher";
+        AutoScaleMode = AutoScaleMode.None;
         ClientSize = new Size(500, 330);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -82,6 +83,7 @@ internal sealed class OfflineLoginDialog : Form
         ok.Click += (_, _) => Submit();
         Controls.Add(ok);
         AcceptButton = null;
+        UiScale.Apply(this);
         _txtName.Focus();
     }
 
@@ -193,6 +195,7 @@ internal sealed class YggdrasilLoginDialog : Form
     public YggdrasilLoginDialog()
     {
         Text = "第三方登录（LittleSkin / Yggdrasil）· HMD Launcher";
+        AutoScaleMode = AutoScaleMode.None;
         ClientSize = new Size(540, 420);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -231,27 +234,24 @@ internal sealed class YggdrasilLoginDialog : Form
         Controls.Add(MakeLabel("账号（邮箱 / 用户名）", 26, 156));
         Controls.Add(MakeTextBox(_txtUser, 24, 176, 492));
 
-        Controls.Add(MakeLabel("密码（仅本次登录使用，不会保存）", 26, 222));
+        var lblPassword = MakeLabel("密码（仅本次登录使用，不会保存）", 26, 222);
+        lblPassword.Size = new Size(330, 18);
+        Controls.Add(lblPassword);
         Controls.Add(MakeTextBox(_txtPassword, 24, 242, 492));
         _txtPassword.UseSystemPasswordChar = true;
 
-        var chkShowPassword = new CheckBox
+        var chkShowPassword = new FlatToggle
         {
             Text = "显示密码",
             Font = Theme.FontSmall,
-            ForeColor = Color.FromArgb(110, 124, 146),
-            BackColor = Theme.Bg,
-            FlatStyle = FlatStyle.Flat,
-            AutoSize = true,
-            Location = new Point(408, 218),
-            Cursor = Cursors.Hand,
+            Bounds = new Rectangle(384, 213, 132, 28),
         };
-        chkShowPassword.FlatAppearance.BorderSize = 0;
         chkShowPassword.CheckedChanged += (_, _) =>
         {
             _txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
         };
         Controls.Add(chkShowPassword);
+        chkShowPassword.BringToFront();
 
         var hint = new Label
         {
@@ -279,6 +279,7 @@ internal sealed class YggdrasilLoginDialog : Form
         _btnLogin.Bounds = new Rectangle(404, 368, 112, 34);
         _btnLogin.Click += async (_, _) => await LoginAsync();
         Controls.Add(_btnLogin);
+        UiScale.Apply(this);
         _txtServer.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _txtUser.Focus(); } };
         _txtUser.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _txtPassword.Focus(); } };
         _txtPassword.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _ = LoginAsync(); } };
@@ -362,6 +363,7 @@ internal sealed class OfficialBindDialog : Form
     public OfficialBindDialog(string? initialId)
     {
         Text = "绑定正版账号 ID · HMD Launcher";
+        AutoScaleMode = AutoScaleMode.None;
         ClientSize = new Size(540, 348);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -434,6 +436,7 @@ internal sealed class OfficialBindDialog : Form
         _btnBind.Click += async (_, _) => await BindAsync();
         Controls.Add(_btnBind);
 
+        UiScale.Apply(this);
         _txtId.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter)
